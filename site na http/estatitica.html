@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatórios e Estatísticas - Sala de Estar | Optigrid</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <nav id="mainNavbar" class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm mb-4">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" href="index.html">
+                <img src="imagens/logo.png" alt="Logo Optigrid" height="50"
+                    class="d-inline-block align-text-top">
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavDropdown"
+                aria-controls="navbarNavDropdown" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNavDropdown">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="cadastro.html">Cadastro</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="quem_somos.html">Quem nós somos</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" aria-current="page" href="index.html">Home Sala</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="iluminacao.html">Iluminação</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" aria-current="page" href="climatizaçao.html">Climatização</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="estatitica.html">Analytics Sala</a>
+                    </li>
+                </ul>
+
+                <!-- ELEMENTOS DO LADO DIREITO DA NAVBAR -->
+                <div class="d-flex align-items-center gap-3 mt-3 mt-lg-0">
+
+                    <!-- BOTÃO MODO DARK / LIGHT -->
+                    <button id="darkModeToggle" class="btn btn-outline-light btn-sm rounded-circle p-2" title="Alternar Modo Escuro" style="width: 38px; height: 38px;">
+                        <i id="themeIcon" class="bi bi-moon-stars-fill"></i>
+                    </button>
+
+                    <!-- PERFIL DO USUÁRIO LOGADO -->
+                    <div class="dropdown">
+                        <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <img id="navUserAvatar" src="" alt="Avatar" width="32" height="32"
+                                class="rounded-circle me-2 border border-warning object-fit-cover d-none" />
+                            <div id="navUserPlaceholder" class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center me-2 border border-warning" style="width: 32px; height: 32px;">
+                                <i class="bi bi-person-fill"></i>
+                            </div>
+                            <div class="text-start d-none d-sm-block">
+                                <span id="nav-user-name" class="d-block fw-bold small lh-1">Carregando...</span>
+                                <span class="text-warning" style="font-size: 0.75rem;">Administrador</span>
+                            </div>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end text-small shadow" aria-labelledby="userDropdown">
+                            <li><a class="dropdown-item" href="perfil.html"><i class="bi bi-person-circle me-2"></i> Meu Perfil</a></li>
+                            <li><a class="dropdown-item" href="#"><i class="bi bi-gear me-2"></i> Configurações</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="#" id="btn-logout"><i class="bi bi-box-arrow-right me-2"></i> Sair da Conta</a></li>
+                        </ul>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+
+        <!-- CABEÇALHO E BOTÕES DE EXPORTAÇÃO -->
+        <div class="row mb-4 align-items-center">
+            <div class="col-lg-6">
+                <h2 class="fw-bold mb-1"><i class="bi bi-file-earmark-bar-graph-fill text-warning"></i> Analytics da Sala</h2>
+                <p class="text-muted mb-0">Painel avançado de estatísticas de consumo, picos energéticos e exportação de dados.</p>
+            </div>
+            <div class="col-lg-6 text-lg-end mt-3 mt-lg-0">
+                <div class="btn-group shadow-sm" role="group" aria-label="Ações de Exportação">
+                    <button type="button" id="btnExcel" class="btn btn-success fw-bold">
+                        <i class="bi bi-file-earmark-excel-fill me-1"></i> Exportar Excel
+                    </button>
+                    <button type="button" id="btnPdf" class="btn btn-danger fw-bold">
+                        <i class="bi bi-file-earmark-pdf-fill me-1"></i> Baixar PDF
+                    </button>
+                    <button type="button" id="btnPrint" class="btn btn-outline-secondary fw-bold" onclick="window.print()">
+                        <i class="bi bi-printer-fill me-1"></i> Imprimir
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ALERT DE FEEDBACK DE DOWNLOAD -->
+        <div id="exportAlert" class="alert alert-success alert-dismissible fade show d-none shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> <span id="exportAlertText">Relatório gerado com sucesso!</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <!-- CARDS DE ESTATÍSTICAS RÁPIDAS -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm h-100 border-start border-warning border-4">
+                    <div class="card-body">
+                        <h6 class="text-muted fw-semibold mb-1">Consumo Semanal Total</h6>
+                        <h3 class="fw-bold mb-1">140.0 kWh</h3>
+                        <span class="text-success small fw-semibold"><i class="bi bi-arrow-down-short"></i> -3.5% vs semana anterior</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm h-100 border-start border-primary border-4">
+                    <div class="card-body">
+                        <h6 class="text-muted fw-semibold mb-1">Custo Total Projetado</h6>
+                        <h3 class="fw-bold mb-1">R$ 105,00</h3>
+                        <span class="text-muted small">Tarifa base: R$ 0,75/kWh</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm h-100 border-start border-danger border-4">
+                    <div class="card-body">
+                        <h6 class="text-muted fw-semibold mb-1">Pico de Demanda</h6>
+                        <h3 class="fw-bold mb-1">4.8 kW</h3>
+                        <span class="text-danger small fw-semibold"><i class="bi bi-clock"></i> Ocorrido às 20:00</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm h-100 border-start border-success border-4">
+                    <div class="card-body">
+                        <h6 class="text-muted fw-semibold mb-1">Índice de Eficiência</h6>
+                        <h3 class="fw-bold text-success mb-1">88 / 100</h3>
+                        <span class="text-success small fw-semibold"><i class="bi bi-shield-check"></i> Excelente status</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SEÇÃO DE GRÁFICOS PRINCIPAIS -->
+        <div class="row g-3 mb-3">
+            <!-- Gráfico de Linha: Evolução Semanal -->
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                        <h6 class="card-title fw-bold m-0"><i class="bi bi-graph-up text-warning me-2"></i> Evolução Diária do Consumo (kWh)</h6>
+                        <span class="badge bg-body-secondary text-body border">Últimos 7 dias</span>
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-center align-items-center p-2">
+                        <div style="height: 180px; width: 100%;">
+                            <canvas id="weeklyTrendChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gráfico de Rosca: Participação por Dispositivo -->
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header py-2">
+                        <h6 class="card-title fw-bold m-0"><i class="bi bi-pie-chart-fill text-primary me-2"></i> Fator de Carga</h6>
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-center align-items-center p-2">
+                        <div style="height: 140px; width: 100%;">
+                            <canvas id="deviceShareChart"></canvas>
+                        </div>
+                        <div class="mt-2 text-center text-muted small" style="font-size: 0.75rem;">
+                            <span>Ar-condicionado lidera com 48.9% do consumo.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SEGUNDA LINHA DE GRÁFICOS E TABELA -->
+        <div class="row g-3">
+            <!-- Gráfico de Barras: Consumo por Horário do Dia -->
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header py-2">
+                        <h6 class="card-title fw-bold m-0"><i class="bi bi-bar-chart-fill text-danger me-2"></i> Perfil de Consumo por Horário</h6>
+                    </div>
+                    <div class="card-body d-flex justify-content-center align-items-center p-2">
+                        <div style="height: 160px; width: 100%;">
+                            <canvas id="hourlyPeakChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabela Detalhada de Dispositivos com Custos -->
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header py-2">
+                        <h6 class="card-title fw-bold m-0"><i class="bi bi-table text-success me-2"></i> Custos e Tempos Analíticos</h6>
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-center p-0">
+                        <div class="table-responsive m-0">
+                            <table class="table table-sm table-hover align-middle mb-0" style="font-size: 0.85rem;">
+                                <thead>
+                                    <tr>
+                                        <th>Dispositivo</th>
+                                        <th>Tempo</th>
+                                        <th>Consumo</th>
+                                        <th>Custo Est.</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><i class="bi bi-snow text-primary me-2"></i> Ar-Condicionado</td>
+                                        <td>42h</td>
+                                        <td>68.5 kWh</td>
+                                        <td class="fw-bold text-danger">R$ 51,38</td>
+                                    </tr>
+                                    <tr>
+                                        <td><i class="bi bi-outlet text-secondary me-2"></i> Tomadas Gerais</td>
+                                        <td>168h</td>
+                                        <td>45.2 kWh</td>
+                                        <td class="fw-bold">R$ 33,90</td>
+                                    </tr>
+                                    <tr>
+                                        <td><i class="bi bi-lightbulb-fill text-warning me-2"></i> Iluminação (Dimmer)</td>
+                                        <td>35h</td>
+                                        <td>18.3 kWh</td>
+                                        <td class="fw-bold">R$ 13,73</td>
+                                    </tr>
+                                    <tr>
+                                        <td><i class="bi bi-projector text-secondary me-2"></i> Projetor da Sala</td>
+                                        <td>12h</td>
+                                        <td>8.0 kWh</td>
+                                        <td class="fw-bold">R$ 5,99</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <!-- SCRIPT DE ALTERNÂNCIA DE MODO DARK/LIGHT GLOBAL -->
+    <script>
+        const darkModeToggle = document.getElementById('darkModeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        const htmlElement = document.documentElement;
+
+        function setTheme(theme) {
+            htmlElement.setAttribute('data-bs-theme', theme);
+            localStorage.setItem('theme', theme);
+
+            if (theme === 'dark') {
+                themeIcon.className = "bi bi-sun-fill text-warning";
+            } else {
+                themeIcon.className = "bi bi-moon-stars-fill";
+            }
+        }
+
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        setTheme(savedTheme);
+
+        darkModeToggle.addEventListener('click', () => {
+            const currentTheme = htmlElement.getAttribute('data-bs-theme');
+            setTheme(currentTheme === 'light' ? 'dark' : 'light');
+        });
+    </script>
+
+    <!-- CONFIGURAÇÕES DOS GRÁFICOS -->
+    <script>
+        const ctxWeekly = document.getElementById('weeklyTrendChart').getContext('2d');
+        new Chart(ctxWeekly, {
+            type: 'line',
+            data: {
+                labels: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'],
+                datasets: [{
+                    label: 'Consumo Diário (kWh)',
+                    data: [18, 22, 16, 25, 20, 24, 15],
+                    backgroundColor: 'rgba(255, 193, 7, 0.15)',
+                    borderColor: 'rgba(255, 193, 7, 1)',
+                    borderWidth: 3,
+                    tension: 0.35,
+                    fill: true,
+                    pointBackgroundColor: 'rgba(255, 193, 7, 1)',
+                    pointRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, grid: { borderDash: [4, 4] } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        const ctxShare = document.getElementById('deviceShareChart').getContext('2d');
+        new Chart(ctxShare, {
+            type: 'doughnut',
+            data: {
+                labels: ['Ar-Condicionado', 'Tomadas', 'Iluminação', 'Projetor'],
+                datasets: [{
+                    data: [68.5, 45.2, 18.3, 8.0],
+                    backgroundColor: ['#0d6efd', '#6c757d', '#ffc107', '#adb5bd'],
+                    borderWidth: 2,
+                    borderColor: 'transparent'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                }
+            }
+        });
+
+        const ctxHourly = document.getElementById('hourlyPeakChart').getContext('2d');
+        new Chart(ctxHourly, {
+            type: 'bar',
+            data: {
+                labels: ['00h-04h', '04h-08h', '08h-12h', '12h-16h', '16h-20h', '20h-24h'],
+                datasets: [{
+                    label: 'Consumo Médio (kW)',
+                    data: [1.2, 0.8, 2.1, 3.5, 4.2, 4.8],
+                    backgroundColor: 'rgba(13, 110, 253, 0.8)',
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, grid: { borderDash: [4, 4] } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    </script>
+
+    <!-- SCRIPT DE EXPORTAÇÃO REAL (EXCEL E PDF) -->
+    <script>
+        const exportAlert = document.getElementById('exportAlert');
+        const exportAlertText = document.getElementById('exportAlertText');
+
+        function showAlert(message, type = 'success') {
+            exportAlertText.textContent = message;
+            exportAlert.className = `alert alert-${type} alert-dismissible fade show shadow-sm`;
+            exportAlert.classList.remove('d-none');
+
+            setTimeout(() => {
+                exportAlert.classList.add('d-none');
+            }, 5000);
+        }
+
+        document.getElementById('btnExcel').addEventListener('click', function() {
+            try {
+                const table = document.querySelector('table');
+                const wb = XLSX.utils.table_to_book(table, { sheet: "Analytics Sala" });
+                XLSX.writeFile(wb, "Relatorio_Analytics_Sala.xlsx");
+                showAlert("Relatório em Excel (.xlsx) gerado e baixado com sucesso!", "success");
+            } catch (error) {
+                console.error(error);
+                showAlert("Erro ao gerar o arquivo Excel.", "danger");
+            }
+        });
+
+        document.getElementById('btnPdf').addEventListener('click', async function() {
+            try {
+                showAlert("Gerando o PDF, aguarde um instante...", "success");
+
+                const originalElement = document.querySelector('.container.pb-5');
+                const element = originalElement.cloneNode(true);
+
+                const originalCanvases = originalElement.querySelectorAll('canvas');
+                const clonedCanvases = element.querySelectorAll('canvas');
+
+                originalCanvases.forEach((origCanvas, index) => {
+                    const img = document.createElement('img');
+                    img.src = origCanvas.toDataURL('image/png');
+                    img.style.display = 'block';
+                    img.style.margin = '0 auto';
+
+                    const isDonut = origCanvas.id === 'deviceShareChart';
+                    if (isDonut) {
+                        img.style.maxWidth = '190px';
+                        img.style.maxHeight = '155px';
+                        img.style.width = 'auto';
+                    } else {
+                        img.style.width = '100%';
+                        img.style.maxHeight = '220px';
+                        img.style.objectFit = 'contain';
+                    }
+
+                    if (clonedCanvases[index]) {
+                        const parent = clonedCanvases[index].parentNode;
+                        parent.style.height = 'auto';
+                        parent.replaceChild(img, clonedCanvases[index]);
+                    }
+                });
+
+                const actionButtons = element.querySelector('.btn-group');
+                if (actionButtons) actionButtons.closest('.col-lg-6, .col-lg-5')?.remove();
+
+                const alertPopup = element.querySelector('#exportAlert');
+                if (alertPopup) alertPopup.remove();
+
+                const headerContainer = element.querySelector('.row.mb-4, .row.mb-3');
+                if (headerContainer) {
+                    headerContainer.className = 'row mb-3 align-items-center';
+                    headerContainer.innerHTML = `
+                        <div class="col-12 border-bottom pb-2">
+                            <h2 class="fw-bold mb-0 text-dark" style="font-size: 1.6rem;">
+                                <i class="bi bi-file-earmark-bar-graph-fill text-warning me-2"></i>Análise de Gastos Sala de Aula B3
+                            </h2>
+                        </div>
+                    `;
+                }
+
+                const kpiRow = element.querySelector('.row.g-4.mb-4');
+                if (kpiRow) {
+                    kpiRow.className = 'row g-2 mb-3';
+                    kpiRow.querySelectorAll('.col-md-3').forEach(col => {
+                        col.className = 'col-3';
+                    });
+                    kpiRow.querySelectorAll('.card-body').forEach(cb => cb.style.padding = '12px 12px');
+                    kpiRow.querySelectorAll('h6').forEach(h => h.style.fontSize = '0.75rem');
+                    kpiRow.querySelectorAll('h3').forEach(h => h.style.fontSize = '1.25rem');
+                    kpiRow.querySelectorAll('span').forEach(s => s.style.fontSize = '0.70rem');
+                }
+
+                let cardLinha, cardDonut, cardBarra, cardTabela;
+                element.querySelectorAll('.card').forEach(card => {
+                    const text = card.textContent;
+                    if (text.includes('Evolução Diária')) cardLinha = card.closest('[class*="col-"]');
+                    else if (text.includes('Fator de Carga')) cardDonut = card.closest('[class*="col-"]');
+                    else if (text.includes('Perfil de Consumo')) cardBarra = card.closest('[class*="col-"]');
+                    else if (text.includes('Custos e Tempos')) cardTabela = card.closest('[class*="col-"]');
+                });
+
+                const mainRow = document.createElement('div');
+                mainRow.className = 'row g-3';
+
+                const leftCol = document.createElement('div');
+                leftCol.className = 'col-6 d-flex flex-column gap-3';
+                if (cardLinha) { cardLinha.className = 'w-100 flex-grow-1'; leftCol.appendChild(cardLinha); }
+                if (cardBarra) { cardBarra.className = 'w-100 flex-grow-1'; leftCol.appendChild(cardBarra); }
+
+                const rightCol = document.createElement('div');
+                rightCol.className = 'col-6 d-flex flex-column gap-3';
+                if (cardDonut) { cardDonut.className = 'w-100'; rightCol.appendChild(cardDonut); }
+                if (cardTabela) { cardTabela.className = 'w-100 flex-grow-1'; rightCol.appendChild(cardTabela); }
+
+                mainRow.appendChild(leftCol);
+                mainRow.appendChild(rightCol);
+
+                const chartRows = element.querySelectorAll('.row.g-3');
+                if (chartRows.length > 0) {
+                    chartRows[0].parentNode.insertBefore(mainRow, chartRows[0]);
+                    chartRows.forEach(r => r.remove());
+                }
+
+                element.querySelectorAll('.card').forEach(c => c.classList.add('h-100'));
+                element.querySelectorAll('.card-body').forEach(el => el.style.padding = '14px 14px');
+                element.querySelectorAll('.card-header').forEach(ch => {
+                    ch.style.padding = '10px 14px';
+                    ch.querySelectorAll('h6').forEach(h => h.style.fontSize = '0.85rem');
+                });
+
+                const table = element.querySelector('table');
+                if (table) {
+                    table.style.fontSize = '0.78rem';
+                    table.querySelectorAll('th, td').forEach(cell => {
+                        cell.style.padding = '8px 6px';
+                        cell.style.whiteSpace = 'nowrap';
+                    });
+                }
+
+                const options = {
+                    margin: [6, 6, 6, 6],
+                    filename: 'Analise_De_Gastos_Sala_de_Aula_B3.pdf',
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, useCORS: true, allowTaint: true },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                };
+
+                await html2pdf().set(options).from(element).save();
+                showAlert("Relatório executivo em PDF gerado com sucesso!", "success");
+            } catch (error) {
+                console.error(error);
+                showAlert("Erro ao gerar o arquivo PDF.", "danger");
+            }
+        });
+    </script>
+
+    <!-- PERFIL E LOGOUT VIA SUPABASE -->
+    <script>
+        document.addEventListener("DOMContentLoaded", async function () {
+            const SUPABASE_URL = "https://gjjftgdgiozzicquipoq.supabase.co";
+            const SUPABASE_ANON_KEY = "sb_publishable_BJNjrSMOxdJdiOJ1gyWt4A_8BkF0eWR";
+            const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+            const navName = document.getElementById('nav-user-name');
+            const navAvatar = document.getElementById('navUserAvatar');
+            const navPlaceholder = document.getElementById('navUserPlaceholder');
+
+            function aplicarAvatarEstatistica(src) {
+                if (!navAvatar || !navPlaceholder) return;
+                if (src) {
+                    navAvatar.src = src;
+                    navAvatar.classList.remove('d-none');
+                    navPlaceholder.classList.add('d-none');
+                } else {
+                    navAvatar.classList.add('d-none');
+                    navPlaceholder.classList.remove('d-none');
+                }
+            }
+
+            let email = (localStorage.getItem('usuarioEmail') || '').trim();
+            let nomeSalvo = (localStorage.getItem('usuarioNome') || '').trim();
+            let userId = (localStorage.getItem('usuarioId') || '').trim();
+
+            if (navName && nomeSalvo) navName.textContent = nomeSalvo;
+            if (email) {
+                const fotoCache = localStorage.getItem(`usuarioFoto_${email.toLowerCase()}`);
+                if (fotoCache) aplicarAvatarEstatistica(fotoCache);
+            }
+
+            try {
+                const { data: sessionData } = await sb.auth.getSession();
+                const authUser = sessionData?.session?.user || null;
+
+                if (authUser) {
+                    userId = authUser.id;
+                    email = authUser.email || email;
+                    localStorage.setItem('usuarioId', userId);
+                    if (email) localStorage.setItem('usuarioEmail', email);
+                }
+
+                if (userId || email) {
+                    let query = sb.from('perfis').select('id, nome, email, foto_perfil');
+                    query = userId ? query.eq('id', userId) : query.eq('email', email);
+                    const { data: perfil } = await query.maybeSingle();
+
+                    if (perfil) {
+                        const nomeFinal = perfil.nome || nomeSalvo || perfil.email || 'Usuário';
+                        const emailFinal = perfil.email || email;
+                        if (navName) navName.textContent = nomeFinal;
+                        localStorage.setItem('usuarioNome', nomeFinal);
+                        if (emailFinal) {
+                            localStorage.setItem('usuarioEmail', emailFinal);
+                            if (perfil.foto_perfil) {
+                                localStorage.setItem(`usuarioFoto_${emailFinal.toLowerCase()}`, perfil.foto_perfil);
+                            }
+                        }
+                        aplicarAvatarEstatistica(perfil.foto_perfil || '');
+                    } else if (!nomeSalvo && navName) {
+                        navName.textContent = authUser?.user_metadata?.nome || email || 'Usuário';
+                    }
+                } else if (navName) {
+                    navName.textContent = 'Visitante';
+                }
+            } catch (e) {
+                console.warn('Falha ao sincronizar perfil com Supabase:', e);
+                if (!nomeSalvo && navName) navName.textContent = 'Visitante';
+            }
+
+            const btnLogout = document.getElementById('btn-logout');
+            if (btnLogout) {
+                btnLogout.addEventListener('click', async function (e) {
+                    e.preventDefault();
+                    try {
+                        await sb.auth.signOut();
+                    } catch (_) {}
+                    try {
+                        sessionStorage.clear();
+                    } catch (_) {}
+
+                    const emailAtual = (localStorage.getItem('usuarioEmail') || '').trim().toLowerCase();
+                    const remover = ['usuarioEmail', 'usuarioNome', 'usuarioId', 'usuarioLogado'];
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const k = localStorage.key(i);
+                        if (!k) continue;
+                        if (
+                            k.startsWith('usuario') ||
+                            k.startsWith('sessao') ||
+                            (emailAtual && k.toLowerCase().endsWith(`_${emailAtual}`))
+                        ) {
+                            remover.push(k);
+                        }
+                    }
+                    [...new Set(remover)].forEach((chave) => localStorage.removeItem(chave));
+                    window.location.replace('cadastro.html');
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>
