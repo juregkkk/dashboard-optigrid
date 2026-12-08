@@ -1,0 +1,1452 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Setorização e Iluminação | Optigrid Industrial</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css"
+      rel="stylesheet"
+    />
+    <!-- MQTT.js via CDN -->
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+    <!-- Chart.js via CDN para os Gauges -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Supabase JS via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+      .lamp-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+      }
+
+      @media (max-width: 576px) {
+        .lamp-grid {
+          grid-template-columns: repeat(4, 1fr);
+          gap: 8px;
+        }
+        .lamp-item {
+          font-size: 0.6rem !important;
+        }
+        .lamp-item i {
+          font-size: 1.2rem !important;
+        }
+      }
+
+      .lamp-item {
+        aspect-ratio: 1;
+        transition: all 0.3s ease;
+      }
+
+      /* Ajuste para centralizar o Gauge e posicionar a porcentagem no centro */
+      .gauge-container {
+        position: relative;
+        width: 100%;
+        max-width: 130px;
+        margin: 0 auto;
+      }
+
+      .gauge-label {
+        position: absolute;
+        bottom: 5px;
+        left: 50%;
+        transform: translateX(-50%);
+        text-align: center;
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- NAVBAR -->
+    <nav
+      id="mainNavbar"
+      class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm mb-4 transition-bg"
+    >
+      <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="index.html">
+          <img
+            src="logo.png"
+            alt="Logo Optigrid"
+            height="40"
+            class="d-inline-block align-text-top"
+          />
+        </a>
+        <button
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#navbarNavDropdown"
+          aria-controls="navbarNavDropdown"
+          aria-expanded="false"
+          aria-label="Toggle navigation"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNavDropdown">
+          <ul class="navbar-nav me-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="cadastro.html">Cadastro</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="quem_somos.html">Quem nós somos</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" aria-current="page" href="index.html"
+                >Home Sala</a
+              >
+            </li>
+            <li class="nav-item">
+              <a class="nav-link active" href="iluminaçao.html">Iluminação</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="climatizaçao.html">Climatização</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="estatitica.html">Analytics Sala</a>
+            </li>
+          </ul>
+
+          <!-- ELEMENTOS DO LADO DIREITO DA NAVBAR -->
+          <div class="d-flex align-items-center gap-3 mt-3 mt-lg-0">
+            <!-- BOTÃO MODO AUTOMÁTICO / MANUAL -->
+            <div class="dropdown">
+              <button
+                id="modeDropdownBtn"
+                class="btn btn-outline-warning btn-sm dropdown-toggle fw-semibold"
+                type="button"
+                data-bs-toggle="dropdown"
+                aria-expanded="false"
+              >
+                <i id="modeIcon" class="bi bi-robot me-1"></i> Modo:
+                <span id="modeText">Manual</span>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end shadow">
+                <li>
+                  <a
+                    class="dropdown-item small"
+                    href="#"
+                    onclick="setSystemMode('manual')"
+                    ><i class="bi bi-hand-index me-2 text-primary"></i>
+                    Manual</a
+                  >
+                </li>
+                <li>
+                  <a
+                    class="dropdown-item small"
+                    href="#"
+                    onclick="setSystemMode('auto')"
+                    ><i class="bi bi-robot me-2 text-warning"></i> Automático</a
+                  >
+                </li>
+              </ul>
+            </div>
+
+            <!-- BOTÃO MODO DARK / LIGHT -->
+            <button
+              id="darkModeToggle"
+              class="btn btn-outline-light btn-sm rounded-circle p-2"
+              title="Alternar Modo Escuro"
+              style="width: 38px; height: 38px"
+            >
+              <i id="themeIcon" class="bi bi-moon-stars-fill"></i>
+            </button>
+
+            <!-- PERFIL DO USUÁRIO LOGADO -->
+            <div class="dropdown">
+              <a
+                href="#"
+                class="d-flex align-items-center text-white text-decoration-none dropdown-toggle"
+                id="userDropdown"
+                data-bs-toggle="dropdown"
+                aria-expanded="false"
+              >
+                <img
+                  id="navUserAvatar"
+                  src=""
+                  alt="Avatar"
+                  width="32"
+                  height="32"
+                  class="rounded-circle me-2 border border-warning object-fit-cover d-none"
+                />
+                <div
+                  id="navUserPlaceholder"
+                  class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center me-2 border border-warning"
+                  style="width: 32px; height: 32px"
+                >
+                  <i class="bi bi-person-fill"></i>
+                </div>
+                <div class="text-start d-none d-sm-block">
+                  <span id="nav-user-name" class="d-block fw-bold small lh-1"
+                    >Usuário</span
+                  >
+                  <span class="text-warning" style="font-size: 0.75rem"
+                    >Administrador</span
+                  >
+                </div>
+              </a>
+              <ul
+                class="dropdown-menu dropdown-menu-end text-small shadow"
+                aria-labelledby="userDropdown"
+              >
+                <li>
+                  <a class="dropdown-item" href="perfil.html"
+                    ><i class="bi bi-person-circle me-2"></i> Meu Perfil</a
+                  >
+                </li>
+                <li><hr class="dropdown-divider" /></li>
+                <li>
+                  <a
+                    id="logoutBtn"
+                    class="dropdown-item text-danger"
+                    href="#"
+                    ><i class="bi bi-box-arrow-right me-2"></i> Sair da Conta</a
+                  >
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container pb-5">
+      <!-- CABEÇALHO -->
+      <div class="row mb-4 align-items-center">
+        <div class="col-12">
+          <h2 class="fw-bold mb-1 fs-4 fs-lg-2">
+            <i class="bi bi-lightbulb text-warning"></i> Gestão de Iluminação &
+            Cenas
+          </h2>
+          <p class="text-muted mb-0 small">
+            Controle integrado de matriz 4x3, cortinas, sensores de luz/sombra e
+            projetor.
+          </p>
+        </div>
+      </div>
+
+      <!-- CARDS DE STATUS DE AMBIENTE (5 CARDS) -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-3">
+              <h6 class="text-muted fw-semibold mb-1 small">Consumo Atual</h6>
+              <h4 class="fw-bold mb-1 fs-5" id="powerConsumptionDisplay">
+                -- <span class="fs-6 text-muted">W</span>
+              </h4>
+              <span
+                class="text-success small fw-semibold"
+                style="font-size: 0.7rem"
+                ><i class="bi bi-lightning-charge"></i> Tempo Real</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <div class="col-6 col-md">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-3">
+              <h6 class="text-muted fw-semibold mb-1 small">Cortinas</h6>
+              <h4
+                class="fw-bold mb-1 text-primary fs-5"
+                id="curtainStatusDisplay"
+              >
+                Fechada
+              </h4>
+              <span class="text-muted small" style="font-size: 0.7rem"
+                >Posição atual</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- GAUGE 1: LUZ (JANELA) -->
+        <div class="col-6 col-md">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-2 text-center">
+              <h6 class="text-muted fw-semibold mb-1 small">Luz (Janela)</h6>
+              <div class="gauge-container">
+                <canvas id="luxWindowGauge"></canvas>
+                <div class="gauge-label">
+                  <span class="fw-bold fs-6" id="luxWindowPercent">0%</span>
+                  <div
+                    class="text-muted"
+                    style="font-size: 0.65rem"
+                    id="luxWindowValue"
+                  >
+                    0 lx
+                  </div>
+                </div>
+              </div>
+              <span class="text-muted small" style="font-size: 0.7rem"
+                >Sensor Janela</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- GAUGE 2: SOMBRA (PORTA) -->
+        <div class="col-6 col-md">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-2 text-center">
+              <h6 class="text-muted fw-semibold mb-1 small">Sombra (Porta)</h6>
+              <div class="gauge-container">
+                <canvas id="shadowDoorGauge"></canvas>
+                <div class="gauge-label">
+                  <span class="fw-bold fs-6" id="shadowDoorPercent">0%</span>
+                  <div
+                    class="text-muted"
+                    style="font-size: 0.65rem"
+                    id="shadowDoorValue"
+                  >
+                    0 lx
+                  </div>
+                </div>
+              </div>
+              <span class="text-muted small" style="font-size: 0.7rem"
+                >Sensor Porta</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-3">
+              <h6 class="text-muted fw-semibold mb-1 small">Projetor</h6>
+              <h4
+                class="fw-bold mb-1 text-warning fs-5"
+                id="projectorStatusDisplay"
+              >
+                Desligado
+              </h4>
+              <span class="text-muted small" style="font-size: 0.7rem"
+                >Status vídeo</span
+              >
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAINEL DE CONTROLE E MATRIZ 4x3 -->
+      <div class="row g-4">
+        <!-- CONTROLES MANUAIS E CENAS -->
+        <div class="col-lg-4">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent py-3">
+              <h5 class="fw-bold m-0 fs-5">
+                <i class="bi bi-sliders text-primary me-2"></i> Controles &
+                Cenas
+              </h5>
+            </div>
+            <div class="card-body d-flex flex-column justify-content-between">
+              <div class="control-group">
+                <!-- SELETOR DE CENAS PRÉ-DEFINIDAS -->
+                <div class="mb-3 border-bottom pb-3">
+                  <label class="form-label fw-bold small text-success mb-2"
+                    ><i class="bi bi-collection-play"></i> Cenas Automatizadas
+                    Rápidas</label
+                  >
+                  <div class="d-flex gap-1 flex-wrap">
+                    <div class="dropdown flex-grow-1">
+                      <button
+                        class="btn btn-outline-secondary btn-sm dropdown-toggle w-100 control-element"
+                        type="button"
+                        data-bs-toggle="dropdown"
+                      >
+                        Padrão
+                      </button>
+                      <ul class="dropdown-menu shadow">
+                        <li>
+                          <a
+                            class="dropdown-item small"
+                            href="#"
+                            id="btnStandardMorning"
+                            >Manhã</a
+                          >
+                        </li>
+                        <li>
+                          <a
+                            class="dropdown-item small"
+                            href="#"
+                            id="btnStandardAfternoon"
+                            >Tarde</a
+                          >
+                        </li>
+                        <li>
+                          <a
+                            class="dropdown-item small"
+                            href="#"
+                            id="btnStandardNight"
+                            >Noite</a
+                          >
+                        </li>
+                      </ul>
+                    </div>
+                    <div class="dropdown flex-grow-1">
+                      <button
+                        class="btn btn-outline-success btn-sm dropdown-toggle w-100 control-element"
+                        type="button"
+                        data-bs-toggle="dropdown"
+                      >
+                        Prática
+                      </button>
+                      <ul class="dropdown-menu shadow">
+                        <li>
+                          <a
+                            class="dropdown-item small"
+                            href="#"
+                            id="btnPracticeMorning"
+                            >Manhã</a
+                          >
+                        </li>
+                        <li>
+                          <a
+                            class="dropdown-item small"
+                            href="#"
+                            id="btnPracticeAfternoon"
+                            >Tarde</a
+                          >
+                        </li>
+                        <li>
+                          <a
+                            class="dropdown-item small"
+                            href="#"
+                            id="btnPracticeNight"
+                            >Noite</a
+                          >
+                        </li>
+                      </ul>
+                    </div>
+                    <button
+                      id="btnTheory"
+                      class="btn btn-outline-primary btn-sm control-element"
+                    >
+                      Teórica
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Bloco Iluminação -->
+                <div class="mb-3 border-bottom pb-3">
+                  <label class="form-label fw-bold small text-warning mb-2"
+                    ><i class="bi bi-lightbulb"></i> Iluminação</label
+                  >
+                  <div class="mb-2">
+                    <label
+                      for="globalDimmer"
+                      class="form-label text-muted small mb-1"
+                      >Dimmer Geral:</label
+                    >
+                    <input
+                      type="range"
+                      class="form-range control-element"
+                      id="globalDimmer"
+                      min="0"
+                      max="100"
+                      value="80"
+                    />
+                    <div
+                      class="d-flex justify-content-between text-muted small"
+                    >
+                      <span>0%</span>
+                      <span id="globalDimmerValue">80%</span>
+                      <span>100%</span>
+                    </div>
+                  </div>
+                  <div>
+                    <label
+                      for="sectorSelect"
+                      class="form-label text-muted small mb-1"
+                      >Setorização Rápida:</label
+                    >
+                    <select
+                      id="sectorSelect"
+                      class="form-select form-select-sm control-element"
+                    >
+                      <option value="all" selected>Sala Inteira (Todos)</option>
+                      <option value="front">Frente da Sala</option>
+                      <option value="back">Fundo da Sala</option>
+                      <option value="sides">Laterais da Sala</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Bloco Periféricos / Dispositivos -->
+                <div class="mb-3">
+                  <label class="form-label fw-bold small text-info mb-2"
+                    ><i class="bi bi-cpu"></i> Periféricos e Sala</label
+                  >
+
+                  <div class="mb-2">
+                    <label
+                      for="manualCurtain"
+                      class="form-label text-muted small mb-1"
+                      >Cortinas:</label
+                    >
+                    <select
+                      id="manualCurtain"
+                      class="form-select form-select-sm control-element"
+                    >
+                      <option value="Fechada">Fechada</option>
+                      <option value="Aberta">Aberta</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      for="manualProjector"
+                      class="form-label text-muted small mb-1"
+                      >Projetor:</label
+                    >
+                    <select
+                      id="manualProjector"
+                      class="form-select form-select-sm control-element"
+                    >
+                      <option value="Desligado">Desligado</option>
+                      <option value="Ligado">Ligado</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="d-grid gap-2 mt-2 control-group">
+                <button
+                  id="btnAllOn"
+                  class="btn btn-outline-success btn-sm fw-semibold control-element"
+                >
+                  <i class="bi bi-power me-1"></i> Ligar Todas Lâmpadas
+                </button>
+                <button
+                  id="btnAllOff"
+                  class="btn btn-outline-danger btn-sm fw-semibold control-element"
+                >
+                  <i class="bi bi-stop-circle me-1"></i> Desligar Todas Lâmpadas
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VISUALIZAÇÃO DA MATRIZ 4x3 DE LÂMPADAS -->
+        <div class="col-lg-8">
+          <div class="card border-0 shadow-sm h-100">
+            <div
+              class="card-header bg-transparent py-3 d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2"
+            >
+              <h5 class="card-title fw-bold m-0 fs-6 fs-sm-5">
+                <i class="bi bi-grid-3x3-gap text-warning me-2"></i> Mapa de
+                Lâmpadas (Matriz 4x3)
+              </h5>
+              <span class="badge bg-secondary" id="mqttStatusBadge"
+                >MQTT Desconectado</span
+              >
+            </div>
+            <div
+              class="card-body d-flex align-items-center justify-content-center p-2 p-md-4"
+            >
+              <div class="lamp-grid w-100 p-2 p-md-3 bg-body-secondary rounded">
+                <div
+                  class="lamp-item bg-warning rounded shadow-sm d-flex flex-column align-items-center justify-content-center p-1 p-md-2 text-center text-dark fw-bold lamp-unit"
+                  data-id="1"
+                  data-col="0"
+                  data-row="0"
+                >
+                  <i class="bi bi-lightbulb-fill fs-4 fs-md-3"></i
+                  ><span class="small" style="font-size: 0.6rem"
+                    >L01 (Janela)</span
+                  >
+                </div>
+                <div
+                  class="lamp-item bg-warning rounded shadow-sm d-flex flex-column align-items-center justify-content-center p-1 p-md-2 text-center text-dark fw-bold lamp-unit"
+                  data-id="2"
+                  data-col="1"
+                  data-row="0"
+                >
+                  <i class="bi bi-lightbulb-fill fs-4 fs-md-3"></i
+                  ><span class="small" style="font-size: 0.6rem"
+                    >L02 (Meio)</span
+                  >
+                </div>
+                <div
+                  class="lamp-item bg-warning rounded shadow-sm d-flex flex-column align-items-center justify-content-center p-1 p-md-2 text-center text-dark fw-bold lamp-unit"
+                  data-id="3"
+                  data-col="2"
+                  data-row="0"
+                >
+                  <i class="bi bi-lightbulb-fill fs-4 fs-md-3"></i
+                  ><span class="small" style="font-size: 0.6rem"
+                    >L03 (Meio)</span
+                  >
+                </div>
+                <div
+                  class="lamp-item bg-warning rounded shadow-sm d-flex flex-column align-items-center justify-content-center p-1 p-md-2 text-center text-dark fw-bold lamp-unit"
+                  data-id="4"
+                  data-col="3"
+                  data-row="0"
+                >
+                  <i class="bi bi-lightbulb-fill fs-4 fs-md-3"></i
+                  ><span class="small" style="font-size: 0.6rem"
+                    >L04 (Porta)</span
+                  >
+                </div>
+                <div
+                  class="lamp-item bg-warning rounded shadow-sm d-flex flex-column align-items-center justify-content-center p-1 p-md-2 text-center text-dark fw-bold lamp-unit"
+                  data-id="5"
+                  data-col="0"
+                  data-row="1"
+                >
+                  <i class="bi bi-lightbulb-fill fs-4 fs-md-3"></i
+                  ><span class="small" style="font-size: 0.6rem"
+                    >L05 (Janela)</span
+                  >
+                </div>
+                <div
+                  class="lamp-item bg-warning rounded shadow-sm d-flex flex-column align-items-center justify-content-center p-1 p-md-2 text-center text-dark fw-bold lamp-unit"
+                  data-id="6"
+                  data-col="1"
+                  data-row="1"
+                >
+                  <i class="bi bi-lightbulb-fill fs-4 fs-md-3"></i
+                  ><span class="small" style="font-size: 0.6rem"
+                    >L06 (Meio)</span
+                  >
+                </div>
+                <div
+                  class="lamp-item bg-warning rounded shadow-sm d-flex flex-column align-items-center justify-content-center p-1 p-md-2 text-center text-dark fw-bold lamp-unit"
+                  data-id="7"
+                  data-col="2"
+                  data-row="1"
+                >
+                  <i class="bi bi-lightbulb-fill fs-4 fs-md-3"></i
+                  ><span class="small" style="font-size: 0.6rem"
+                    >L07 (Meio)</span
+                  >
+                </div>
+                <div
+                  class="lamp-item bg-warning rounded shadow-sm d-flex flex-column align-items-center justify-content-center p-1 p-md-2 text-center text-dark fw-bold lamp-unit"
+                  data-id="8"
+                  data-col="3"
+                  data-row="1"
+                >
+                  <i class="bi bi-lightbulb-fill fs-4 fs-md-3"></i
+                  ><span class="small" style="font-size: 0.6rem"
+                    >L08 (Porta)</span
+                  >
+                </div>
+                <div
+                  class="lamp-item bg-warning rounded shadow-sm d-flex flex-column align-items-center justify-content-center p-1 p-md-2 text-center text-dark fw-bold lamp-unit"
+                  data-id="9"
+                  data-col="0"
+                  data-row="2"
+                >
+                  <i class="bi bi-lightbulb-fill fs-4 fs-md-3"></i
+                  ><span class="small" style="font-size: 0.6rem"
+                    >L09 (Janela)</span
+                  >
+                </div>
+                <div
+                  class="lamp-item bg-warning rounded shadow-sm d-flex flex-column align-items-center justify-content-center p-1 p-md-2 text-center text-dark fw-bold lamp-unit"
+                  data-id="10"
+                  data-col="1"
+                  data-row="2"
+                >
+                  <i class="bi bi-lightbulb-fill fs-4 fs-md-3"></i
+                  ><span class="small" style="font-size: 0.6rem"
+                    >L10 (Meio)</span
+                  >
+                </div>
+                <div
+                  class="lamp-item bg-warning rounded shadow-sm d-flex flex-column align-items-center justify-content-center p-1 p-md-2 text-center text-dark fw-bold lamp-unit"
+                  data-id="11"
+                  data-col="2"
+                  data-row="2"
+                >
+                  <i class="bi bi-lightbulb-fill fs-4 fs-md-3"></i
+                  ><span class="small" style="font-size: 0.6rem"
+                    >L11 (Meio)</span
+                  >
+                </div>
+                <div
+                  class="lamp-item bg-warning rounded shadow-sm d-flex flex-column align-items-center justify-content-center p-1 p-md-2 text-center text-dark fw-bold lamp-unit"
+                  data-id="12"
+                  data-col="3"
+                  data-row="2"
+                >
+                  <i class="bi bi-lightbulb-fill fs-4 fs-md-3"></i
+                  ><span class="small" style="font-size: 0.6rem"
+                    >L12 (Porta)</span
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      // CONSTANTES DE CÁLCULO E REFERÊNCIA
+      const MAX_ADC = 4095;
+      const maxLux = 1000; // Valor máximo de referência em Lux para o Gauge
+      const POTENCIA_POR_LAMPADA_W = 10; // 12 lâmpadas * 10W = 120W no dimmer 100%
+      const POTENCIA_PROJETOR_W = 180;
+
+      // MODO DARK / LIGHT
+      const darkModeToggle = document.getElementById("darkModeToggle");
+      const themeIcon = document.getElementById("themeIcon");
+      const htmlElement = document.documentElement;
+
+      function setTheme(theme) {
+        htmlElement.setAttribute("data-bs-theme", theme);
+        localStorage.setItem("theme", theme);
+        themeIcon.className =
+          theme === "dark"
+            ? "bi bi-sun-fill text-warning"
+            : "bi bi-moon-stars-fill";
+      }
+      setTheme(localStorage.getItem("theme") || "light");
+      darkModeToggle.addEventListener("click", () => {
+        setTheme(
+          htmlElement.getAttribute("data-bs-theme") === "light"
+            ? "dark"
+            : "light",
+        );
+      });
+
+      // CONTROLE DE MODO (AUTOMÁTICO / MANUAL)
+      let systemMode = "manual";
+      const modeText = document.getElementById("modeText");
+      const modeIcon = document.getElementById("modeIcon");
+      const modeDropdownBtn = document.getElementById("modeDropdownBtn");
+      const controlElements = document.querySelectorAll(".control-element");
+
+      function setSystemMode(mode, publicarMqtt = true) {
+        if (mode !== "auto" && mode !== "manual") return;
+        const mudou = systemMode !== mode;
+        systemMode = mode;
+
+        if (mode === "auto") {
+          modeText.textContent = "Automático";
+          modeIcon.className = "bi bi-robot me-1 text-warning";
+          modeDropdownBtn.className =
+            "btn btn-outline-warning btn-sm dropdown-toggle fw-semibold";
+
+          controlElements.forEach((el) => {
+            el.setAttribute("disabled", "true");
+            el.classList.add("disabled");
+          });
+        } else {
+          modeText.textContent = "Manual";
+          modeIcon.className = "bi bi-hand-index me-1 text-primary";
+          modeDropdownBtn.className =
+            "btn btn-outline-primary btn-sm dropdown-toggle fw-semibold";
+
+          controlElements.forEach((el) => {
+            el.removeAttribute("disabled");
+            el.classList.remove("disabled");
+          });
+        }
+
+        if (mudou && publicarMqtt && client && client.connected) {
+          client.publish("optigrid/iluminacao/modo", mode, { retain: true });
+        }
+      }
+
+      // INICIALIZAÇÃO DOS GRÁFICOS GAUGE (Chart.js tipo Doughnut customizado)
+      const gaugeConfig = (initialValue) => ({
+        type: "doughnut",
+        data: {
+          datasets: [
+            {
+              data: [initialValue, Math.max(0, maxLux - initialValue)],
+              backgroundColor: ["#ffc107", "#e9ecef"],
+              borderWidth: 0,
+            },
+          ],
+        },
+        options: {
+          circumference: 180,
+          rotation: -90,
+          cutout: "75%",
+          plugins: {
+            tooltip: { enabled: false },
+            legend: { display: false },
+          },
+          responsive: true,
+          maintainAspectRatio: true,
+        },
+      });
+
+      const ctxLux = document.getElementById("luxWindowGauge").getContext("2d");
+      const luxWindowGauge = new Chart(ctxLux, gaugeConfig(0));
+
+      const ctxShadow = document
+        .getElementById("shadowDoorGauge")
+        .getContext("2d");
+      const shadowDoorGauge = new Chart(ctxShadow, gaugeConfig(0));
+
+      // REFERÊNCIAS DA DOM
+      const globalDimmer = document.getElementById("globalDimmer");
+      const globalDimmerValue = document.getElementById("globalDimmerValue");
+      const powerConsumptionDisplay = document.getElementById(
+        "powerConsumptionDisplay",
+      );
+      const curtainStatusDisplay = document.getElementById(
+        "curtainStatusDisplay",
+      );
+      const projectorStatusDisplay = document.getElementById(
+        "projectorStatusDisplay",
+      );
+      const sectorSelect = document.getElementById("sectorSelect");
+      const mqttStatusBadge = document.getElementById("mqttStatusBadge");
+
+      const manualCurtain = document.getElementById("manualCurtain");
+      const manualProjector = document.getElementById("manualProjector");
+      const lampUnits = document.querySelectorAll(".lamp-unit");
+
+      const luxWindowPercent = document.getElementById("luxWindowPercent");
+      const luxWindowValue = document.getElementById("luxWindowValue");
+      const shadowDoorPercent = document.getElementById("shadowDoorPercent");
+      const shadowDoorValue = document.getElementById("shadowDoorValue");
+
+      // ESTADO CONSOLIDADO NO CLIENTE
+      let lampadasAtivas = Array(12).fill(true);
+      let lampIntensidades = Array(12).fill(80);
+      let ultimaLuzJanelaBruta = 0;
+      let ultimaSombraPortaBruta = 0;
+
+      function calcularIntensidadePorColuna(
+        col,
+        dimmerBase,
+        rawJanela,
+        rawPorta,
+      ) {
+        const base = Math.max(0, Math.min(100, Number(dimmerBase) || 0));
+        if (base <= 0) return 0;
+
+        const luzJ = Math.max(
+          0,
+          Math.min(1, (Number(rawJanela) || 0) / MAX_ADC),
+        );
+        const luzP = Math.max(
+          0,
+          Math.min(1, (Number(rawPorta) || 0) / MAX_ADC),
+        );
+
+        const faltaJanela = 1 - luzJ;
+        const faltaPorta = 1 - luzP;
+
+        let fatorColuna = 1.0;
+        if (systemMode === "auto") {
+          if (col === 0) {
+            fatorColuna = Math.max(
+              0.1,
+              Math.min(0.95, (0.4 + faltaJanela * 0.55) * (1 - luzJ * 0.55)),
+            );
+          } else if (col === 3) {
+            const extraSombraPorta = faltaPorta > luzJ ? 0.2 : 0.0;
+            fatorColuna = Math.max(
+              0.55,
+              Math.min(1.35, 0.65 + faltaPorta * 0.7 + extraSombraPorta),
+            );
+          } else {
+            fatorColuna = Math.max(
+              0.3,
+              Math.min(1.15, 0.45 + ((faltaJanela + faltaPorta) / 2) * 0.65),
+            );
+          }
+        } else {
+          if (col === 0) fatorColuna = 0.55;
+          else if (col === 3) {
+            const extraSombraPorta = faltaPorta > luzJ ? 0.15 : 0.0;
+            fatorColuna = 1.2 + extraSombraPorta;
+          } else {
+            fatorColuna = 0.88;
+          }
+        }
+
+        return Math.max(0, Math.min(100, Math.round(base * fatorColuna)));
+      }
+
+      function atualizarIntensidadesDaSala(dimmerBase = null) {
+        const base =
+          dimmerBase !== null
+            ? Math.max(0, Math.min(100, parseInt(dimmerBase, 10) || 0))
+            : parseInt(globalDimmer.value, 10) || 0;
+
+        lampUnits.forEach((lamp, index) => {
+          const col = parseInt(lamp.getAttribute("data-col"), 10);
+          if (!lampadasAtivas[index] || base <= 0) {
+            lampIntensidades[index] = 0;
+          } else {
+            lampIntensidades[index] = calcularIntensidadePorColuna(
+              col,
+              base,
+              ultimaLuzJanelaBruta,
+              ultimaSombraPortaBruta,
+            );
+          }
+        });
+      }
+
+      let estadoSala = {
+        dimmer: parseInt(globalDimmer.value, 10) || 80,
+        ativas: 12,
+        projetor: manualProjector.value || "Desligado",
+        cortina: manualCurtain.value || "Fechada",
+      };
+
+      function contarLampadasVisiveisAtivas() {
+        const fatorDimmer = (parseInt(globalDimmer.value, 10) || 0) / 100;
+        if (fatorDimmer <= 0) return 0;
+        let count = 0;
+        for (let i = 0; i < 12; i++) {
+          if (lampadasAtivas[i] && (lampIntensidades[i] || 0) > 2) {
+            count++;
+          }
+        }
+        return count;
+      }
+
+      function renderizarConsumoWatts() {
+        let wattsLuz = 0;
+        for (let i = 0; i < 12; i++) {
+          if (lampadasAtivas[i]) {
+            const pct = Math.max(
+              0,
+              Math.min(100, Number(lampIntensidades[i]) || 0),
+            );
+            wattsLuz += POTENCIA_POR_LAMPADA_W * (pct / 100);
+          }
+        }
+        const wattsProj =
+          estadoSala.projetor === "Ligado" ? POTENCIA_PROJETOR_W : 0;
+        const totalW = Math.round(wattsLuz + wattsProj);
+
+        powerConsumptionDisplay.innerHTML = `${totalW} <span class="fs-6 text-muted">W</span>`;
+      }
+
+      function converterLeituraParaLux(val) {
+        const num = Number(val) || 0;
+        const lux =
+          num > maxLux
+            ? Math.round((Math.min(MAX_ADC, num) / MAX_ADC) * maxLux)
+            : Math.round(num);
+        return Math.max(0, Math.min(maxLux, lux));
+      }
+
+      function renderizarMapaLampadas() {
+        const fatorDimmerGlobal = (parseInt(globalDimmer.value, 10) || 0) / 100;
+        lampUnits.forEach((lamp, index) => {
+          const pct =
+            lampadasAtivas[index] && fatorDimmerGlobal > 0
+              ? Math.max(0, Math.min(100, Number(lampIntensidades[index]) || 0))
+              : 0;
+          const ativa = pct > 2;
+
+          let intensidadeTag = lamp.querySelector(".lamp-pct-tag");
+          if (!intensidadeTag) {
+            intensidadeTag = document.createElement("span");
+            intensidadeTag.className = "lamp-pct-tag fw-normal";
+            intensidadeTag.style.fontSize = "0.58rem";
+            lamp.appendChild(intensidadeTag);
+          }
+          intensidadeTag.textContent = ativa ? `${pct}%` : "0%";
+
+          if (ativa) {
+            lamp.style.opacity = (0.35 + (pct / 100) * 0.65).toFixed(2);
+            lamp.classList.remove("bg-secondary", "text-white");
+            lamp.classList.add("bg-warning", "text-dark");
+          } else {
+            lamp.style.opacity = 0.2;
+            lamp.classList.remove("bg-warning", "text-dark");
+            lamp.classList.add("bg-secondary", "text-white");
+          }
+        });
+      }
+
+      function updateDimmerUI(val) {
+        const clamped = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+        globalDimmer.value = clamped;
+        globalDimmerValue.textContent = clamped + "%";
+        estadoSala.dimmer = clamped;
+        atualizarIntensidadesDaSala(clamped);
+        renderizarMapaLampadas();
+        estadoSala.ativas = contarLampadasVisiveisAtivas();
+        renderizarConsumoWatts();
+      }
+
+      function updateCurtainUI(val) {
+        estadoSala.cortina = val;
+        curtainStatusDisplay.textContent = val;
+        curtainStatusDisplay.className = `fw-bold mb-1 fs-5 ${val === "Aberta" ? "text-success" : "text-primary"}`;
+        manualCurtain.value = val;
+      }
+
+      function updateLuxWindowUI(val) {
+        const rawNum = Number(val) || 0;
+        ultimaLuzJanelaBruta =
+          rawNum > maxLux
+            ? Math.min(MAX_ADC, rawNum)
+            : Math.min(MAX_ADC, Math.round((rawNum / maxLux) * MAX_ADC));
+        const lux = converterLeituraParaLux(val);
+        const percent = Math.round((lux / maxLux) * 100);
+
+        luxWindowGauge.data.datasets[0].data = [lux, Math.max(0, maxLux - lux)];
+        luxWindowGauge.update();
+
+        luxWindowPercent.textContent = percent + "%";
+        luxWindowValue.textContent = lux + " lx";
+
+        atualizarIntensidadesDaSala();
+        renderizarMapaLampadas();
+        estadoSala.ativas = contarLampadasVisiveisAtivas();
+        renderizarConsumoWatts();
+      }
+
+      function updateShadowDoorUI(val) {
+        const rawNum = Number(val) || 0;
+        ultimaSombraPortaBruta =
+          rawNum > maxLux
+            ? Math.min(MAX_ADC, rawNum)
+            : Math.min(MAX_ADC, Math.round((rawNum / maxLux) * MAX_ADC));
+        const lux = converterLeituraParaLux(val);
+        const percent = Math.round((lux / maxLux) * 100);
+
+        shadowDoorGauge.data.datasets[0].data = [
+          lux,
+          Math.max(0, maxLux - lux),
+        ];
+        shadowDoorGauge.update();
+
+        shadowDoorPercent.textContent = percent + "%";
+        shadowDoorValue.textContent = lux + " lx";
+
+        atualizarIntensidadesDaSala();
+        renderizarMapaLampadas();
+        estadoSala.ativas = contarLampadasVisiveisAtivas();
+        renderizarConsumoWatts();
+      }
+
+      function updateProjectorUI(val) {
+        estadoSala.projetor = val;
+        projectorStatusDisplay.textContent = val;
+        projectorStatusDisplay.className = `fw-bold mb-1 fs-5 ${val === "Ligado" ? "text-success" : "text-warning"}`;
+        manualProjector.value = val;
+        renderizarConsumoWatts();
+      }
+
+      // CONEXÃO MQTT VIA WEBSOCKET
+      const mqttBroker = "wss://broker.emqx.io:8084/mqtt";
+      const mqttOptions = {
+        clientId:
+          "optigrid_iluminacao_" + Math.random().toString(16).substr(2, 8),
+        keepalive: 60,
+        clean: true,
+      };
+
+      const client = mqtt.connect(mqttBroker, mqttOptions);
+
+      client.on("connect", () => {
+        console.log("✅ MQTT Conectado com sucesso!");
+        mqttStatusBadge.textContent = "MQTT Conectado";
+        mqttStatusBadge.className = "badge bg-success";
+
+        client.subscribe("optigrid/iluminacao/modo");
+        client.subscribe("optigrid/iluminacao/consumo");
+        client.subscribe("optigrid/iluminacao/dimmer");
+        client.subscribe("optigrid/iluminacao/cortina");
+        client.subscribe("optigrid/iluminacao/lux_janela");
+        client.subscribe("optigrid/iluminacao/sombra_porta");
+        client.subscribe("optigrid/iluminacao/projetor");
+        client.subscribe("optigrid/iluminacao/cena");
+        client.subscribe("optigrid/iluminacao/colunas");
+      });
+
+      client.on("error", (err) => {
+        console.error("❌ Erro na Conexão MQTT:", err);
+        mqttStatusBadge.textContent = "Erro no MQTT";
+        mqttStatusBadge.className = "badge bg-danger";
+      });
+
+      client.on("close", () => {
+        console.warn("⚠️ Conexão MQTT fechada.");
+        mqttStatusBadge.textContent = "MQTT Desconectado";
+        mqttStatusBadge.className = "badge bg-secondary";
+      });
+
+      // RECEPTOR DE MENSAGENS MQTT UNIFICADO
+      client.on("message", (topic, message) => {
+        const payload = message.toString().trim();
+
+        if (topic === "optigrid/iluminacao/consumo") {
+          try {
+            const parsed = JSON.parse(payload);
+            if (parsed.modo === "auto" || parsed.modo === "manual") {
+              setSystemMode(parsed.modo, false);
+            }
+            if (
+              typeof parsed.lamps === "string" &&
+              parsed.lamps.length === 12
+            ) {
+              lampadasAtivas = parsed.lamps.split("").map((ch) => ch === "1");
+            }
+            if (parsed.dimmer !== undefined) {
+              const d = parseInt(parsed.dimmer, 10);
+              if (!isNaN(d)) {
+                estadoSala.dimmer = d;
+                globalDimmer.value = d;
+                globalDimmerValue.textContent = d + "%";
+              }
+            }
+            renderizarMapaLampadas();
+            estadoSala.ativas =
+              parsed.ativas !== undefined
+                ? parseInt(parsed.ativas, 10)
+                : contarLampadasVisiveisAtivas();
+            if (parsed.cortina) {
+              updateCurtainUI(parsed.cortina);
+            }
+            if (parsed.projetor) {
+              updateProjectorUI(parsed.projetor);
+            }
+            if (parsed.raw_janela !== undefined) {
+              updateLuxWindowUI(parsed.raw_janela);
+            }
+            if (parsed.raw_porta !== undefined) {
+              updateShadowDoorUI(parsed.raw_porta);
+            }
+            renderizarConsumoWatts();
+            return;
+          } catch (_) {}
+
+          const numW = parseFloat(payload);
+          if (!isNaN(numW)) {
+            powerConsumptionDisplay.innerHTML = `${Math.round(numW)} <span class="fs-6 text-muted">W</span>`;
+          }
+        } else if (topic === "optigrid/iluminacao/modo") {
+          if (payload === "auto" || payload === "manual") {
+            setSystemMode(payload, false);
+          }
+        } else if (topic === "optigrid/iluminacao/dimmer") {
+          const val = parseInt(payload, 10);
+          if (!isNaN(val)) {
+            updateDimmerUI(val);
+          }
+        } else if (topic === "optigrid/iluminacao/cortina") {
+          updateCurtainUI(payload);
+        } else if (topic === "optigrid/iluminacao/lux_janela") {
+          updateLuxWindowUI(payload);
+        } else if (topic === "optigrid/iluminacao/sombra_porta") {
+          updateShadowDoorUI(payload);
+        } else if (topic === "optigrid/iluminacao/projetor") {
+          updateProjectorUI(payload);
+        }
+      });
+
+      // APLICAÇÃO DE CENAS E PUBLICAÇÃO MQTT
+      function applyScene(sceneId, config) {
+        if (systemMode === "auto") return;
+
+        updateCurtainUI(config.curtain);
+        updateProjectorUI(config.projector);
+
+        let sumDimmer = 0;
+        const colPercents = [0, 0, 0, 0];
+
+        lampUnits.forEach((lamp, index) => {
+          const col = parseInt(lamp.getAttribute("data-col"), 10);
+          const percent =
+            typeof config.lamps === "function"
+              ? config.lamps(col)
+              : config.lamps;
+
+          lampadasAtivas[index] = percent > 0;
+          lampIntensidades[index] = percent;
+          colPercents[col] = percent;
+          sumDimmer += percent;
+        });
+
+        const avgPercent = Math.round(sumDimmer / 12);
+        globalDimmer.value = avgPercent;
+        globalDimmerValue.textContent = avgPercent + "%";
+        estadoSala.dimmer = avgPercent;
+
+        renderizarMapaLampadas();
+        estadoSala.ativas = contarLampadasVisiveisAtivas();
+        renderizarConsumoWatts();
+
+        if (client && client.connected) {
+          client.publish("optigrid/iluminacao/cena", sceneId);
+          client.publish("optigrid/iluminacao/cortina", config.curtain);
+          client.publish("optigrid/iluminacao/projetor", config.projector);
+          client.publish("optigrid/iluminacao/dimmer", String(avgPercent));
+          client.publish("optigrid/iluminacao/colunas", colPercents.join(","));
+          client.publish(
+            "optigrid/iluminacao/lampadas",
+            lampadasAtivas.map((v) => (v ? "1" : "0")).join(""),
+          );
+        }
+      }
+
+      document
+        .getElementById("btnStandardMorning")
+        .addEventListener("click", (e) => {
+          e.preventDefault();
+          applyScene("padrao_manha", {
+            curtain: "Fechada",
+            projector: "Desligado",
+            lamps: 80,
+          });
+        });
+
+      document
+        .getElementById("btnStandardAfternoon")
+        .addEventListener("click", (e) => {
+          e.preventDefault();
+          applyScene("padrao_tarde", {
+            curtain: "Fechada",
+            projector: "Desligado",
+            lamps: 80,
+          });
+        });
+
+      document
+        .getElementById("btnStandardNight")
+        .addEventListener("click", (e) => {
+          e.preventDefault();
+          applyScene("padrao_noite", {
+            curtain: "Fechada",
+            projector: "Desligado",
+            lamps: 80,
+          });
+        });
+
+      document
+        .getElementById("btnPracticeMorning")
+        .addEventListener("click", (e) => {
+          e.preventDefault();
+          applyScene("pratica_manha", {
+            curtain: "Aberta",
+            projector: "Desligado",
+            lamps: (col) => (col === 0 ? 0 : col === 1 || col === 2 ? 50 : 80),
+          });
+        });
+
+      document
+        .getElementById("btnPracticeAfternoon")
+        .addEventListener("click", (e) => {
+          e.preventDefault();
+          applyScene("pratica_tarde", {
+            curtain: "Aberta",
+            projector: "Desligado",
+            lamps: (col) => (col === 0 ? 0 : col === 1 || col === 2 ? 40 : 70),
+          });
+        });
+
+      document
+        .getElementById("btnPracticeNight")
+        .addEventListener("click", (e) => {
+          e.preventDefault();
+          applyScene("pratica_noite", {
+            curtain: "Fechada",
+            projector: "Desligado",
+            lamps: 80,
+          });
+        });
+
+      document.getElementById("btnTheory").addEventListener("click", (e) => {
+        e.preventDefault();
+        applyScene("teorica", {
+          curtain: "Fechada",
+          projector: "Ligado",
+          lamps: 20,
+        });
+      });
+
+      // EVENT LISTENERS DE CONTROLES MANUAIS
+      globalDimmer.addEventListener("input", (e) => {
+        if (systemMode === "auto") return;
+        const val = parseInt(e.target.value, 10);
+        updateDimmerUI(val);
+        client.publish("optigrid/iluminacao/dimmer", String(val));
+        publicarColunasMQTT();
+      });
+
+      manualCurtain.addEventListener("change", (e) => {
+        if (systemMode === "auto") return;
+        updateCurtainUI(e.target.value);
+        client.publish("optigrid/iluminacao/cortina", e.target.value);
+      });
+
+      manualProjector.addEventListener("change", (e) => {
+        if (systemMode === "auto") return;
+        updateProjectorUI(e.target.value);
+        client.publish("optigrid/iluminacao/projetor", e.target.value);
+      });
+
+      document.getElementById("btnAllOn").addEventListener("click", () => {
+        if (systemMode === "auto") return;
+        lampadasAtivas.fill(true);
+        updateDimmerUI(100);
+        client.publish("optigrid/iluminacao/lampadas", "111111111111");
+        client.publish("optigrid/iluminacao/dimmer", "100");
+      });
+
+      document.getElementById("btnAllOff").addEventListener("click", () => {
+        if (systemMode === "auto") return;
+        updateDimmerUI(0);
+        client.publish("optigrid/iluminacao/dimmer", "0");
+      });
+
+      sectorSelect.addEventListener("change", (e) => {
+        if (systemMode === "auto") return;
+        const sector = e.target.value;
+        lampUnits.forEach((lamp, index) => {
+          const col = index % 4;
+          const row = Math.floor(index / 4);
+          let turnOn = true;
+          if (sector === "front" && row > 1) turnOn = false;
+          if (sector === "back" && row < 2) turnOn = false;
+          if (sector === "sides" && col !== 0 && col !== 3) turnOn = false;
+
+          lampadasAtivas[index] = turnOn;
+          lampIntensidades[index] = turnOn
+            ? calcularIntensidadePorColuna(
+                col,
+                parseInt(globalDimmer.value, 10) || 0,
+                ultimaLuzJanelaBruta,
+                ultimaSombraPortaBruta,
+              )
+            : 0;
+        });
+        renderizarMapaLampadas();
+        estadoSala.ativas = contarLampadasVisiveisAtivas();
+        renderizarConsumoWatts();
+        client.publish("optigrid/iluminacao/setor", sector);
+        client.publish(
+          "optigrid/iluminacao/lampadas",
+          lampadasAtivas.map((v) => (v ? "1" : "0")).join(""),
+        );
+      });
+
+      atualizarIntensidadesDaSala(estadoSala.dimmer);
+      function publicarColunasMQTT() {
+        if (!client || !client.connected) return;
+        const cols = [0, 1, 2, 3].map((col) => {
+          const pct = lampadasAtivas[col] ? lampIntensidades[col] : 0;
+          return Math.max(0, Math.min(100, Math.round(pct)));
+        });
+        client.publish("optigrid/iluminacao/colunas", cols.join(","));
+      }
+      renderizarMapaLampadas();
+      estadoSala.ativas = contarLampadasVisiveisAtivas();
+      renderizarConsumoWatts();
+    </script>
+
+    <!-- PERFIL E LOGOUT VIA SUPABASE -->
+    <script>
+      document.addEventListener("DOMContentLoaded", async function () {
+        const SUPABASE_URL = "https://SEU-PROJETO.supabase.co";
+        const SUPABASE_ANON_KEY = "SUA-CHAVE-ANON-PUBLICA";
+        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const navNameEl = document.getElementById("nav-user-name");
+        const navAvatar = document.getElementById("navUserAvatar");
+        const navPlaceholder = document.getElementById("navUserPlaceholder");
+
+        function aplicarAvatarIluminacao(url) {
+          if (!navAvatar || !navPlaceholder) return;
+          if (url) {
+            navAvatar.src = url;
+            navAvatar.classList.remove("d-none");
+            navPlaceholder.classList.add("d-none");
+          } else {
+            navAvatar.classList.add("d-none");
+            navPlaceholder.classList.remove("d-none");
+          }
+        }
+
+        let userEmail = (localStorage.getItem("usuarioEmail") || "").trim();
+        let userName = (localStorage.getItem("usuarioNome") || "").trim();
+        let userId = (localStorage.getItem("usuarioId") || "").trim();
+
+        if (userName && navNameEl) navNameEl.textContent = userName;
+        if (userEmail) {
+          const fotoCache = localStorage.getItem(`usuarioFoto_${userEmail.toLowerCase()}`);
+          if (fotoCache) aplicarAvatarIluminacao(fotoCache);
+        }
+
+        try {
+          const { data: sessionData } = await sb.auth.getSession();
+          const authUser = sessionData?.session?.user || null;
+
+          if (authUser) {
+            userId = authUser.id;
+            userEmail = authUser.email || userEmail;
+            localStorage.setItem("usuarioId", userId);
+            if (userEmail) localStorage.setItem("usuarioEmail", userEmail);
+          }
+
+          if (userId || userEmail) {
+            let query = sb.from("perfis").select("id, nome, email, foto_perfil");
+            query = userId ? query.eq("id", userId) : query.eq("email", userEmail);
+            const { data: perfil } = await query.maybeSingle();
+
+            if (perfil) {
+              const nomeFinal = perfil.nome || userName || perfil.email || "Usuário";
+              const emailFinal = perfil.email || userEmail;
+              if (navNameEl) navNameEl.textContent = nomeFinal;
+              localStorage.setItem("usuarioNome", nomeFinal);
+              if (emailFinal) {
+                localStorage.setItem("usuarioEmail", emailFinal);
+                if (perfil.foto_perfil) {
+                  localStorage.setItem(`usuarioFoto_${emailFinal.toLowerCase()}`, perfil.foto_perfil);
+                }
+              }
+              aplicarAvatarIluminacao(perfil.foto_perfil || "");
+            }
+          }
+        } catch (err) {
+          console.warn("Falha ao carregar perfil no Supabase:", err);
+        }
+
+        const logoutBtn = document.getElementById("logoutBtn");
+        if (logoutBtn) {
+          logoutBtn.addEventListener("click", async function (e) {
+            e.preventDefault();
+            try {
+              await sb.auth.signOut();
+            } catch (_) {}
+            try {
+              sessionStorage.clear();
+            } catch (_) {}
+
+            const emailAtual = (localStorage.getItem("usuarioEmail") || "").trim().toLowerCase();
+            const remover = ["usuarioEmail", "usuarioNome", "usuarioId", "usuarioLogado"];
+            for (let i = 0; i < localStorage.length; i++) {
+              const k = localStorage.key(i);
+              if (!k) continue;
+              if (
+                k.startsWith("usuario") ||
+                k.startsWith("sessao") ||
+                (emailAtual && k.toLowerCase().endsWith(`_${emailAtual}`))
+              ) {
+                remover.push(k);
+              }
+            }
+            [...new Set(remover)].forEach((chave) => localStorage.removeItem(chave));
+            window.location.replace("cadastro.html");
+          });
+        }
+      });
+    </script>
+  </body>
+</html>

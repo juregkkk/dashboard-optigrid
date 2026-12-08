@@ -1,0 +1,1061 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Meu Perfil e Atividade | Optigrid</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css"
+      rel="stylesheet"
+    />
+  </head>
+
+  <body>
+    <!-- NAVBAR -->
+    <nav
+      id="mainNavbar"
+      class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm mb-4"
+    >
+      <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="index.html">
+          <img
+            src="logo.png"
+            alt="Logo Optigrid"
+            height="50"
+            class="d-inline-block align-text-top"
+          />
+        </a>
+        <button
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#navbarNavDropdown"
+          aria-controls="navbarNavDropdown"
+          aria-expanded="false"
+          aria-label="Toggle navigation"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNavDropdown">
+          <ul class="navbar-nav me-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="cadastro.html">Cadastro</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="quem_somos.html">Quem nós somos</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link active" aria-current="page" href="index.html"
+                >Home Sala</a
+              >
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="iluminaçao.html">Iluminação</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="climatizacao.html">Climatização</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="estatitica.html">Analytics Sala</a>
+            </li>
+          </ul>
+
+          <!-- ELEMENTOS DO LADO DIREITO DA NAVBAR -->
+          <div class="d-flex align-items-center gap-3 mt-3 mt-lg-0">
+            <!-- BOTÃO MODO DARK / LIGHT -->
+            <button
+              id="darkModeToggle"
+              class="btn btn-outline-light btn-sm rounded-circle p-2"
+              title="Alternar Modo Escuro"
+              style="width: 38px; height: 38px"
+            >
+              <i id="themeIcon" class="bi bi-moon-stars-fill"></i>
+            </button>
+
+            <!-- PERFIL DO USUÁRIO LOGADO -->
+            <div class="dropdown">
+              <a
+                href="#"
+                class="d-flex align-items-center text-white text-decoration-none dropdown-toggle"
+                id="userDropdown"
+                data-bs-toggle="dropdown"
+                aria-expanded="false"
+              >
+                <img
+                  id="navUserAvatar"
+                  src=""
+                  alt="Avatar"
+                  width="32"
+                  height="32"
+                  class="rounded-circle me-2 border border-warning object-fit-cover d-none"
+                />
+                <div class="text-start d-none d-sm-block">
+                  <span id="navUserName" class="d-block fw-bold small lh-1"
+                    >Usuário</span
+                  >
+                  <span
+                    id="navUserRole"
+                    class="text-warning"
+                    style="font-size: 0.75rem"
+                    >Docente</span
+                  >
+                </div>
+              </a>
+              <ul
+                class="dropdown-menu dropdown-menu-end text-small shadow"
+                aria-labelledby="userDropdown"
+              >
+                <li>
+                  <a class="dropdown-item active" href="perfil.html"
+                    ><i class="bi bi-person-circle me-2"></i> Meu Perfil</a
+                  >
+                </li>
+                <li><hr class="dropdown-divider" /></li>
+                <li>
+                  <a id="logoutBtn" class="dropdown-item text-danger" href="#"
+                    ><i class="bi bi-box-arrow-right me-2"></i> Sair da Conta</a
+                  >
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container pb-5">
+      <!-- CABEÇALHO -->
+      <div class="row mb-4 align-items-center">
+        <div class="col-lg-8">
+          <h2 class="fw-bold mb-1">
+            <i class="bi bi-person-badge-fill text-warning"></i> Painel do
+            Professor / Perfil
+          </h2>
+          <p class="text-muted mb-0">
+            Gerencie suas informações cadastrais e acompanhe seu histórico
+            pessoal de utilização da Sala de Estar.
+          </p>
+        </div>
+        <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+          <span class="badge bg-success p-2 fs-6 shadow-sm"
+            ><i class="bi bi-check-circle-fill me-1"></i> Conta Ativa e
+            Verificada</span
+          >
+        </div>
+      </div>
+
+      <!-- LINHA SUPERIOR: RESUMO DO PERFIL E ESTATÍSTICAS PESSOAIS -->
+      <div class="row g-4 mb-4">
+        <!-- CARTÃO DE APRESENTAÇÃO DO USUÁRIO -->
+        <div class="col-lg-4">
+          <div class="card border-0 shadow-sm h-100 text-center">
+            <div
+              class="card-body d-flex flex-column align-items-center justify-content-center p-4"
+            >
+              <div class="position-relative mb-3">
+                <img
+                  id="perfilFotoExibicao"
+                  src=""
+                  alt="Foto do Perfil"
+                  width="100"
+                  height="100"
+                  class="rounded-circle border border-3 border-warning shadow-sm object-fit-cover d-none"
+                />
+                <div
+                  id="perfilFotoPlaceholder"
+                  class="rounded-circle border border-3 border-warning shadow-sm d-inline-flex align-items-center justify-content-center bg-secondary text-white"
+                  style="width: 100px; height: 100px"
+                >
+                  <i class="bi bi-person-fill fs-1"></i>
+                </div>
+                <span
+                  class="position-absolute bottom-0 end-0 bg-success border border-light rounded-circle p-2"
+                  title="Online na Instituição"
+                >
+                  <span class="visually-hidden">Ativo</span>
+                </span>
+              </div>
+              <h4 id="perfilNomeExibicao" class="fw-bold mb-1">Usuário</h4>
+              <p id="perfilEmailExibicao" class="text-muted small mb-2">--</p>
+              <span class="badge bg-warning text-dark mb-3"
+                >Administrador / Docente</span
+              >
+              <div class="text-start w-100 border-top pt-3 mt-2">
+                <p class="small mb-1 text-muted">
+                  <i class="bi bi-calendar-check me-2 text-success"></i>
+                  <strong>Membro desde:</strong>
+                  <span id="membroDesdeValor">--</span>
+                </p>
+                <p class="small mb-0 text-muted">
+                  <i class="bi bi-geo-alt me-2 text-danger"></i>
+                  <strong>Local:</strong> Bloco B - Sala B3
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MÉTRICAS / MARCAS DO PROFESSOR NA SALA -->
+        <div class="col-lg-8">
+          <div class="row g-3 h-100">
+            <div class="col-sm-6">
+              <div
+                class="card border-0 shadow-sm h-100 border-start border-primary border-4"
+              >
+                <div
+                  class="card-body d-flex flex-column justify-content-center"
+                >
+                  <div class="text-primary mb-2">
+                    <i class="bi bi-clock-history fs-3"></i>
+                  </div>
+                  <h6 class="text-muted fw-semibold mb-1 small">
+                    Tempo Total na Sala
+                  </h6>
+                  <h3 id="tempoTotalSalaValor" class="fw-bold mb-0">0s</h3>
+                  <span class="text-muted small mt-1"
+                    >Acumulado enquanto logado</span
+                  >
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6">
+              <div
+                class="card border-0 shadow-sm h-100 border-start border-success border-4"
+              >
+                <div
+                  class="card-body d-flex flex-column justify-content-center"
+                >
+                  <div class="text-success mb-2">
+                    <i class="bi bi-door-open fs-3"></i>
+                  </div>
+                  <h6 class="text-muted fw-semibold mb-1 small">
+                    Total de Visitas
+                  </h6>
+                  <h3 id="totalVisitasValor" class="fw-bold mb-0">0</h3>
+                  <span
+                    id="visitasSemanaLegenda"
+                    class="text-success small fw-semibold mt-1"
+                    ><i class="bi bi-calendar-week"></i> 0 login(s) na
+                    semana</span
+                  >
+                </div>
+              </div>
+            </div>
+            <!-- GRÁFICO RÁPIDO DE USO PESSOAL -->
+            <div class="col-12">
+              <div class="card border-0 shadow-sm">
+                <div class="card-body py-3">
+                  <div
+                    class="d-flex align-items-center justify-content-between mb-2"
+                  >
+                    <span class="fw-bold small text-muted"
+                      ><i class="bi bi-graph-up me-1 text-primary"></i> Suas
+                      Frequências nas Últimas Semanas</span
+                    >
+                    <span class="badge bg-body-secondary text-body border small"
+                      >Histórico Pessoal</span
+                    >
+                  </div>
+                  <div style="height: 100px">
+                    <canvas id="userPersonalChart"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEÇÃO INFERIOR: EDIÇÃO DE PERFIL E HISTÓRICO RECENTE -->
+      <div class="row g-4">
+        <!-- FORMULÁRIO DE EDIÇÃO DE DADOS -->
+        <div class="col-lg-6">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-header py-3">
+              <h5 class="card-title fw-bold m-0">
+                <i class="bi bi-pencil-square text-primary me-2"></i> Editar
+                Dados Cadastrais
+              </h5>
+            </div>
+            <div class="card-body">
+              <form id="profileForm">
+                <div class="mb-3">
+                  <label for="nome" class="form-label small fw-bold"
+                    >Nome Completo</label
+                  >
+                  <input type="text" class="form-control" id="nome" value="" />
+                </div>
+                <div class="mb-3">
+                  <label for="email" class="form-label small fw-bold"
+                    >E-mail Institucional</label
+                  >
+                  <input
+                    type="email"
+                    class="form-control"
+                    id="email"
+                    value=""
+                  />
+                </div>
+                <div class="mb-3">
+                  <label for="senha" class="form-label small fw-bold"
+                    >Alterar Senha (Opcional)</label
+                  >
+                  <input
+                    type="password"
+                    class="form-control"
+                    id="senha"
+                    placeholder="Digite apenas se desejar alterar"
+                  />
+                </div>
+                <div class="mb-3">
+                  <label for="fotoPerfilInput" class="form-label small fw-bold"
+                    >Trocar Foto de Perfil</label
+                  >
+                  <input
+                    type="file"
+                    class="form-control"
+                    id="fotoPerfilInput"
+                    accept="image/*"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  class="btn btn-primary fw-bold w-100 shadow-sm"
+                >
+                  <i class="bi bi-save me-1"></i> Salvar Modificações
+                </button>
+              </form>
+              <div
+                id="profileFeedback"
+                class="alert alert-success mt-3 mb-0 d-none shadow-sm"
+                role="alert"
+              >
+                <i class="bi bi-check-circle-fill me-2"></i> Alterações salvas
+                com sucesso!
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HISTÓRICO RECENTE PESSOAL NA SALA -->
+        <div class="col-lg-6">
+          <div class="card border-0 shadow-sm h-100">
+            <div
+              class="card-header py-3 d-flex justify-content-between align-items-center"
+            >
+              <h5 class="card-title fw-bold m-0">
+                <i class="bi bi-clock-history text-success me-2"></i> Suas
+                Últimas Presenças na Sala
+              </h5>
+              <span class="text-muted small">Últimos 5 dias</span>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-responsive m-0">
+                <table class="table table-hover align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Data</th>
+                      <th>Entrada</th>
+                      <th>Permanência</th>
+                    </tr>
+                  </thead>
+                  <tbody id="presencasTabelaBody">
+                    <tr>
+                      <td colspan="3" class="text-center text-muted py-3">
+                        Carregando histórico dos últimos 5 dias...
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- SCRIPT DE ALTERNÂNCIA DE MODO DARK/LIGHT GLOBAL COM PERSISTÊNCIA -->
+    <script>
+      const darkModeToggle = document.getElementById("darkModeToggle");
+      const themeIcon = document.getElementById("themeIcon");
+      const htmlElement = document.documentElement;
+
+      function setTheme(theme) {
+        htmlElement.setAttribute("data-bs-theme", theme);
+        localStorage.setItem("theme", theme);
+
+        if (theme === "dark") {
+          themeIcon.className = "bi bi-sun-fill text-warning";
+        } else {
+          themeIcon.className = "bi bi-moon-stars-fill";
+        }
+      }
+
+      const savedTheme = localStorage.getItem("theme") || "light";
+      setTheme(savedTheme);
+
+      darkModeToggle.addEventListener("click", () => {
+        const currentTheme = htmlElement.getAttribute("data-bs-theme");
+        setTheme(currentTheme === "light" ? "dark" : "light");
+      });
+    </script>
+
+    <!-- MINI GRÁFICO DE FREQUÊNCIA PESSOAL -->
+    <script>
+      const ctxUser = document
+        .getElementById("userPersonalChart")
+        .getContext("2d");
+      new Chart(ctxUser, {
+        type: "line",
+        data: {
+          labels: ["Sem 1", "Sem 2", "Sem 3", "Sem 4"],
+          datasets: [
+            {
+              label: "Visitas",
+              data: [3, 5, 4, 7],
+              borderColor: "#0d6efd",
+              backgroundColor: "rgba(13, 110, 253, 0.1)",
+              borderWidth: 2,
+              tension: 0.3,
+              fill: true,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { display: false, beginAtZero: true },
+            x: { grid: { display: false } },
+          },
+        },
+      });
+    </script>
+
+    <!-- PERFIL, FOTO, TIMER E HISTÓRICO INTEGRADOS AO SUPABASE -->
+    <script>
+      const SUPABASE_URL = "https://SEU-PROJETO.supabase.co";
+      const SUPABASE_ANON_KEY = "SUA-CHAVE-ANON-PUBLICA";
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      const profileForm = document.getElementById("profileForm");
+      const profileFeedback = document.getElementById("profileFeedback");
+      const fotoPerfilInput = document.getElementById("fotoPerfilInput");
+
+      let usuarioLogadoId = (localStorage.getItem("usuarioId") || "").trim();
+      let usuarioLogadoEmail = (
+        localStorage.getItem("usuarioEmail") || ""
+      ).trim();
+      let usuarioLogadoNome = (localStorage.getItem("usuarioNome") || "").trim();
+      let encerrandoSessao = false;
+
+      function chaveUsuario(prefixo) {
+        const ref = (usuarioLogadoEmail || usuarioLogadoId || "anonimo").toLowerCase();
+        return `${prefixo}_${ref}`;
+      }
+
+      function obterSessaoAtualId() {
+        const key = chaveUsuario("sessaoSalaId");
+        let sid = sessionStorage.getItem(key);
+        if (!sid) {
+          sid = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+          sessionStorage.setItem(key, sid);
+        }
+        return sid;
+      }
+
+      let usuarioFoto = localStorage.getItem(chaveUsuario("usuarioFoto")) || "";
+      let arquivoFotoNova = null;
+      let previewFotoUrl = null;
+      let tempoAcumuladoSegundos =
+        parseInt(
+          localStorage.getItem(chaveUsuario("usuarioTempoSegundos")) || "0",
+          10,
+        ) || 0;
+      let visitasSemana =
+        parseInt(
+          localStorage.getItem(chaveUsuario("usuarioVisitasSemana")) || "0",
+          10,
+        ) || 0;
+      let membroDesdeRaw =
+        localStorage.getItem(chaveUsuario("usuarioMembroDesde")) || "";
+      let historicoPresencas = [];
+
+      if (fotoPerfilInput) {
+        fotoPerfilInput.addEventListener("change", () => {
+          const file = fotoPerfilInput.files && fotoPerfilInput.files[0];
+          if (!file) {
+            arquivoFotoNova = null;
+            previewFotoUrl = null;
+            aplicarFoto(usuarioFoto);
+            return;
+          }
+          arquivoFotoNova = file;
+          const reader = new FileReader();
+          reader.onload = () => {
+            previewFotoUrl = reader.result;
+            aplicarFoto(previewFotoUrl);
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function formatarTempo(segTotal) {
+        const s = Math.max(0, Math.floor(segTotal));
+        const horas = Math.floor(s / 3600);
+        const minutos = Math.floor((s % 3600) / 60);
+        const segundos = s % 60;
+        if (horas > 0) return `${horas}h ${minutos}m ${segundos}s`;
+        if (minutos > 0) return `${minutos}m ${segundos}s`;
+        return `${segundos}s`;
+      }
+
+      function formatarDataMembro(dataStr) {
+        if (!dataStr) {
+          return new Date().toLocaleDateString("pt-BR", {
+            month: "long",
+            year: "numeric",
+          });
+        }
+        const dt = new Date(dataStr);
+        if (!isNaN(dt.getTime())) {
+          return dt.toLocaleDateString("pt-BR", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+          });
+        }
+        return dataStr;
+      }
+
+      function formatarPresencasRows(rows) {
+        if (!Array.isArray(rows)) return [];
+        const hoje = new Date();
+        const hojeKey = hoje.toISOString().slice(0, 10);
+        const ontemDate = new Date(hoje);
+        ontemDate.setDate(ontemDate.getDate() - 1);
+        const ontemKey = ontemDate.toISOString().slice(0, 10);
+
+        return rows.slice(0, 5).map((r) => {
+          const dtEntrada = r.data_entrada ? new Date(r.data_entrada) : new Date();
+          const isoKey = !isNaN(dtEntrada.getTime())
+            ? dtEntrada.toISOString().slice(0, 10)
+            : "";
+
+          let dataLabel = "--";
+          if (isoKey === hojeKey) {
+            dataLabel = "Hoje";
+          } else if (isoKey === ontemKey) {
+            dataLabel = "Ontem";
+          } else if (!isNaN(dtEntrada.getTime())) {
+            dataLabel = dtEntrada.toLocaleDateString("pt-BR", {
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric",
+            });
+          }
+
+          const horaEntrada = !isNaN(dtEntrada.getTime())
+            ? dtEntrada.toLocaleTimeString("pt-BR", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "--:--";
+
+          const seg = Math.max(0, Number(r.permanencia_segundos || 0));
+          return {
+            data: dataLabel,
+            entrada: horaEntrada,
+            permanencia: formatarTempo(seg),
+            permanenciaSegundos: seg,
+          };
+        });
+      }
+
+      function aplicarFoto(fotoUrl) {
+        const navAvatar = document.getElementById("navUserAvatar");
+        const perfilFoto = document.getElementById("perfilFotoExibicao");
+        const placeholder = document.getElementById("perfilFotoPlaceholder");
+
+        if (fotoUrl) {
+          if (navAvatar) {
+            navAvatar.src = fotoUrl;
+            navAvatar.classList.remove("d-none");
+          }
+          if (perfilFoto) {
+            perfilFoto.src = fotoUrl;
+            perfilFoto.classList.remove("d-none");
+          }
+          if (placeholder) {
+            placeholder.classList.add("d-none");
+          }
+        } else {
+          if (navAvatar) navAvatar.classList.add("d-none");
+          if (perfilFoto) perfilFoto.classList.add("d-none");
+          if (placeholder) placeholder.classList.remove("d-none");
+        }
+      }
+
+      function obterPresencasParaExibir(lista) {
+        if (Array.isArray(lista) && lista.length > 0) {
+          return lista.slice(0, 5);
+        }
+        if (usuarioLogadoEmail && tempoAcumuladoSegundos > 0) {
+          const entradaSalva =
+            sessionStorage.getItem(chaveUsuario("horaEntradaSessao")) ||
+            new Date().toLocaleTimeString("pt-BR", {
+              hour: "2-digit",
+              minute: "2-digit",
+            });
+          sessionStorage.setItem(
+            chaveUsuario("horaEntradaSessao"),
+            entradaSalva,
+          );
+          return [
+            {
+              data: "Hoje",
+              entrada: entradaSalva,
+              permanencia: formatarTempo(tempoAcumuladoSegundos),
+              permanenciaSegundos: tempoAcumuladoSegundos,
+            },
+          ];
+        }
+        return [];
+      }
+
+      function renderizarTabelaPresencas(lista) {
+        const tbody = document.getElementById("presencasTabelaBody");
+        if (!tbody) return;
+
+        const ultimos5 = obterPresencasParaExibir(lista);
+        if (ultimos5.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="3" class="text-center text-muted py-3">Nenhuma presença registrada nos últimos 5 dias.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = ultimos5
+          .map(
+            (item) => `
+              <tr>
+                <td>${item.data || "--"}</td>
+                <td>${item.entrada || "--:--"}</td>
+                <td class="fw-semibold">${item.permanencia || formatarTempo(item.permanenciaSegundos || 0)}</td>
+              </tr>
+            `,
+          )
+          .join("");
+      }
+
+      function renderizarPainel() {
+        const navNameEl = document.getElementById("navUserName");
+        const perfilNameEl = document.getElementById("perfilNomeExibicao");
+        const perfilEmailEl = document.getElementById("perfilEmailExibicao");
+        const inputNome = document.getElementById("nome");
+        const inputEmail = document.getElementById("email");
+        const membroEl = document.getElementById("membroDesdeValor");
+        const tempoEl = document.getElementById("tempoTotalSalaValor");
+        const visitasEl = document.getElementById("totalVisitasValor");
+        const legendaVisitasEl = document.getElementById(
+          "visitasSemanaLegenda",
+        );
+
+        if (usuarioLogadoNome) {
+          if (navNameEl) navNameEl.textContent = usuarioLogadoNome;
+          if (perfilNameEl) perfilNameEl.textContent = usuarioLogadoNome;
+          if (inputNome && document.activeElement !== inputNome)
+            inputNome.value = usuarioLogadoNome;
+        } else {
+          if (navNameEl) navNameEl.textContent = "Usuário";
+          if (perfilNameEl) perfilNameEl.textContent = "Usuário";
+        }
+
+        if (usuarioLogadoEmail) {
+          if (perfilEmailEl) perfilEmailEl.textContent = usuarioLogadoEmail;
+          if (inputEmail && document.activeElement !== inputEmail)
+            inputEmail.value = usuarioLogadoEmail;
+        } else {
+          if (perfilEmailEl) perfilEmailEl.textContent = "--";
+        }
+
+        aplicarFoto(previewFotoUrl || usuarioFoto);
+
+        if (membroEl) membroEl.textContent = formatarDataMembro(membroDesdeRaw);
+        if (tempoEl)
+          tempoEl.textContent = formatarTempo(tempoAcumuladoSegundos);
+        if (visitasEl) visitasEl.textContent = String(visitasSemana);
+        if (legendaVisitasEl) {
+          legendaVisitasEl.innerHTML = `<i class="bi bi-calendar-week"></i> ${visitasSemana} login(s) na semana`;
+        }
+
+        renderizarTabelaPresencas(historicoPresencas);
+      }
+
+      async function resolverUsuarioAtual() {
+        const { data: sessionData } = await sb.auth.getSession();
+        const authUser = sessionData?.session?.user || null;
+
+        if (authUser) {
+          usuarioLogadoId = authUser.id;
+          usuarioLogadoEmail = authUser.email || usuarioLogadoEmail;
+          usuarioLogadoNome =
+            usuarioLogadoNome || authUser.user_metadata?.nome || "";
+          localStorage.setItem("usuarioId", usuarioLogadoId);
+          if (usuarioLogadoEmail) {
+            localStorage.setItem("usuarioEmail", usuarioLogadoEmail);
+          }
+          return true;
+        }
+
+        return Boolean(usuarioLogadoId || usuarioLogadoEmail);
+      }
+
+      async function registrarVisitaSupabaseSeNova() {
+        if (!usuarioLogadoId || encerrandoSessao) return;
+        const sessaoId = obterSessaoAtualId();
+        const chaveRegistrada = chaveUsuario("visitaRegistradaSupabase");
+        if (sessionStorage.getItem(chaveRegistrada)) return;
+
+        try {
+          const { data: existente } = await sb
+            .from("presencas_sala")
+            .select("id")
+            .eq("sessao_id", sessaoId)
+            .maybeSingle();
+
+          sessionStorage.setItem(chaveRegistrada, "1");
+
+          if (!existente) {
+            await sb.from("presencas_sala").insert({
+              usuario_id: usuarioLogadoId,
+              sessao_id: sessaoId,
+              permanencia_segundos: 0,
+            });
+
+            const { data: perfilAtual } = await sb
+              .from("perfis")
+              .select("visitas_semana")
+              .eq("id", usuarioLogadoId)
+              .maybeSingle();
+
+            const proximasVisitas = Number(perfilAtual?.visitas_semana || 0) + 1;
+            await sb
+              .from("perfis")
+              .update({ visitas_semana: proximasVisitas })
+              .eq("id", usuarioLogadoId);
+          }
+        } catch (err) {
+          sessionStorage.removeItem(chaveRegistrada);
+          console.warn("Erro ao registrar visita no Supabase:", err);
+        }
+      }
+
+      async function carregarDadosSupabase() {
+        const temUsuario = await resolverUsuarioAtual();
+        if (!temUsuario || encerrandoSessao) {
+          renderizarPainel();
+          return;
+        }
+
+        try {
+          if (usuarioLogadoId) {
+            const { data: perfil } = await sb
+              .from("perfis")
+              .select("*")
+              .eq("id", usuarioLogadoId)
+              .maybeSingle();
+
+            if (perfil) {
+              usuarioLogadoNome = perfil.nome || usuarioLogadoNome;
+              usuarioLogadoEmail = perfil.email || usuarioLogadoEmail;
+              if (perfil.foto_perfil) {
+                usuarioFoto = perfil.foto_perfil;
+                localStorage.setItem(chaveUsuario("usuarioFoto"), usuarioFoto);
+              }
+              if (typeof perfil.tempo_sala_segundos !== "undefined") {
+                const segBanco = Number(perfil.tempo_sala_segundos || 0);
+                const segLocal =
+                  parseInt(
+                    localStorage.getItem(chaveUsuario("usuarioTempoSegundos")) ||
+                      "0",
+                    10,
+                  ) || 0;
+                tempoAcumuladoSegundos = Math.max(segBanco, segLocal);
+                localStorage.setItem(
+                  chaveUsuario("usuarioTempoSegundos"),
+                  String(tempoAcumuladoSegundos),
+                );
+              }
+              if (typeof perfil.visitas_semana !== "undefined") {
+                visitasSemana = Number(perfil.visitas_semana || 0);
+                localStorage.setItem(
+                  chaveUsuario("usuarioVisitasSemana"),
+                  String(visitasSemana),
+                );
+              }
+              if (perfil.membro_desde) {
+                membroDesdeRaw = perfil.membro_desde;
+                localStorage.setItem(
+                  chaveUsuario("usuarioMembroDesde"),
+                  membroDesdeRaw,
+                );
+              }
+            }
+
+            const cincoDiasAtras = new Date(
+              Date.now() - 5 * 24 * 60 * 60 * 1000,
+            ).toISOString();
+
+            const { data: presencasRows } = await sb
+              .from("presencas_sala")
+              .select("data_entrada, permanencia_segundos")
+              .eq("usuario_id", usuarioLogadoId)
+              .gte("data_entrada", cincoDiasAtras)
+              .order("data_entrada", { ascending: false })
+              .limit(5);
+
+            if (Array.isArray(presencasRows)) {
+              historicoPresencas = formatarPresencasRows(presencasRows);
+            }
+          }
+
+          if (usuarioLogadoNome) localStorage.setItem("usuarioNome", usuarioLogadoNome);
+          if (usuarioLogadoEmail) localStorage.setItem("usuarioEmail", usuarioLogadoEmail);
+        } catch (e) {
+          console.warn("Erro ao carregar dados do Supabase:", e);
+        }
+
+        renderizarPainel();
+      }
+
+      let segundosPendentesEnvio = 0;
+
+      async function enviarTempoPendente() {
+        if (!usuarioLogadoId || segundosPendentesEnvio <= 0) return;
+        const envio = segundosPendentesEnvio;
+        const sessaoId = obterSessaoAtualId();
+        segundosPendentesEnvio = 0;
+
+        try {
+          const { data: perfil } = await sb
+            .from("perfis")
+            .select("tempo_sala_segundos")
+            .eq("id", usuarioLogadoId)
+            .maybeSingle();
+
+          await sb
+            .from("perfis")
+            .update({
+              tempo_sala_segundos:
+                Number(perfil?.tempo_sala_segundos || 0) + envio,
+            })
+            .eq("id", usuarioLogadoId);
+
+          const { data: presenca } = await sb
+            .from("presencas_sala")
+            .select("permanencia_segundos")
+            .eq("sessao_id", sessaoId)
+            .maybeSingle();
+
+          if (presenca) {
+            await sb
+              .from("presencas_sala")
+              .update({
+                permanencia_segundos:
+                  Number(presenca.permanencia_segundos || 0) + envio,
+              })
+              .eq("sessao_id", sessaoId);
+          }
+        } catch (e) {
+          segundosPendentesEnvio += envio;
+        }
+      }
+
+      const timerIntervalId = setInterval(() => {
+        if (!usuarioLogadoId || encerrandoSessao) return;
+        tempoAcumuladoSegundos += 1;
+        segundosPendentesEnvio += 1;
+        localStorage.setItem(
+          chaveUsuario("usuarioTempoSegundos"),
+          String(tempoAcumuladoSegundos),
+        );
+
+        const tempoEl = document.getElementById("tempoTotalSalaValor");
+        if (tempoEl)
+          tempoEl.textContent = formatarTempo(tempoAcumuladoSegundos);
+
+        if (
+          !Array.isArray(historicoPresencas) ||
+          historicoPresencas.length === 0
+        ) {
+          renderizarTabelaPresencas(historicoPresencas);
+        }
+
+        if (segundosPendentesEnvio >= 10) {
+          enviarTempoPendente();
+        }
+      }, 1000);
+
+      async function realizarLogoutTotal() {
+        encerrandoSessao = true;
+        clearInterval(timerIntervalId);
+        await enviarTempoPendente();
+
+        try {
+          await sb.auth.signOut();
+        } catch (_) {}
+
+        try {
+          sessionStorage.clear();
+        } catch (_) {}
+
+        const emailAntes = usuarioLogadoEmail.toLowerCase();
+        const remover = ["usuarioEmail", "usuarioNome", "usuarioId", "usuarioLogado"];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (!k) continue;
+          if (
+            k.startsWith("usuario") ||
+            k.startsWith("sessao") ||
+            (emailAntes && k.toLowerCase().endsWith(`_${emailAntes}`))
+          ) {
+            remover.push(k);
+          }
+        }
+        [...new Set(remover)].forEach((chave) => localStorage.removeItem(chave));
+
+        window.location.replace("cadastro.html");
+      }
+
+      const logoutBtn = document.getElementById("logoutBtn");
+      if (logoutBtn) {
+        logoutBtn.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          realizarLogoutTotal();
+        });
+      }
+
+      async function uploadNovaFotoSupabase(userId, file) {
+        if (!userId || !file) return null;
+        const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+        const caminho = `${userId}/avatar_${Date.now()}.${ext}`;
+
+        const { error } = await sb.storage
+          .from("avatars")
+          .upload(caminho, file, { upsert: true });
+
+        if (error) {
+          console.warn("Erro ao enviar foto para o Storage:", error.message);
+          return null;
+        }
+
+        const { data } = sb.storage.from("avatars").getPublicUrl(caminho);
+        return data?.publicUrl || null;
+      }
+
+      profileForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+
+        const nome = document.getElementById("nome").value.trim();
+        const email = document.getElementById("email").value.trim();
+        const senha = document.getElementById("senha").value;
+
+        profileFeedback.classList.remove(
+          "d-none",
+          "alert-success",
+          "alert-danger",
+        );
+
+        try {
+          const temUsuario = await resolverUsuarioAtual();
+          if (!temUsuario || !usuarioLogadoId) {
+            throw new Error("Sessão não encontrada. Faça login novamente.");
+          }
+
+          let fotoUrlFinal = usuarioFoto || null;
+          if (arquivoFotoNova) {
+            const urlEnviada = await uploadNovaFotoSupabase(
+              usuarioLogadoId,
+              arquivoFotoNova,
+            );
+            if (urlEnviada) {
+              fotoUrlFinal = urlEnviada;
+            }
+          }
+
+          const authUpdates = { data: { nome } };
+          if (email && email !== usuarioLogadoEmail) {
+            authUpdates.email = email;
+          }
+          if (senha && senha.trim() !== "") {
+            authUpdates.password = senha;
+          }
+
+          const { error: authErr } = await sb.auth.updateUser(authUpdates);
+          if (authErr) {
+            throw new Error(authErr.message || "Falha ao atualizar autenticação.");
+          }
+
+          const { error: perfilErr } = await sb
+            .from("perfis")
+            .update({
+              nome,
+              email,
+              foto_perfil: fotoUrlFinal,
+            })
+            .eq("id", usuarioLogadoId);
+
+          if (perfilErr) {
+            throw new Error(perfilErr.message || "Falha ao salvar perfil.");
+          }
+
+          usuarioFoto = fotoUrlFinal || "";
+          arquivoFotoNova = null;
+          previewFotoUrl = null;
+          if (fotoPerfilInput) fotoPerfilInput.value = "";
+
+          usuarioLogadoNome = nome;
+          usuarioLogadoEmail = email;
+          localStorage.setItem("usuarioNome", nome);
+          localStorage.setItem("usuarioEmail", email);
+          if (usuarioFoto) {
+            localStorage.setItem(chaveUsuario("usuarioFoto"), usuarioFoto);
+          }
+
+          document.getElementById("senha").value = "";
+          renderizarPainel();
+          profileFeedback.classList.add("alert-success");
+          profileFeedback.innerHTML =
+            '<i class="bi bi-check-circle-fill me-2"></i> Alterações salvas com sucesso!';
+        } catch (err) {
+          console.error("Erro ao atualizar perfil:", err);
+          profileFeedback.classList.add("alert-danger");
+          profileFeedback.innerHTML =
+            '<i class="bi bi-exclamation-triangle-fill me-2"></i> ' +
+            (err.message || "Erro ao salvar alterações no Supabase.");
+        }
+
+        setTimeout(() => {
+          profileFeedback.classList.add("d-none");
+        }, 4000);
+      });
+
+      (async function inicializarPerfil() {
+        await resolverUsuarioAtual();
+        await registrarVisitaSupabaseSeNova();
+        await carregarDadosSupabase();
+      })();
+    </script>
+  </body>
+</html>
