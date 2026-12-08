@@ -305,7 +305,24 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  (async function exigirLoginNoIndex() {
+    const SUPABASE_URL = "https://gjjftgdgiozzicquipoq.supabase.co/rest/v1/";
+    const SUPABASE_ANON_KEY = "sb_publishable_BJNjrSMOxdJdiOJ1gyWt4A_8BkF0eWR";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    const { data } = await sb.auth.getSession();
+    const temSessaoAuth = Boolean(data?.session?.user);
+    const temUsuarioLocal = Boolean(
+      (localStorage.getItem("usuarioEmail") || "").trim() ||
+      (localStorage.getItem("usuarioId") || "").trim()
+    );
+
+    if (!temSessaoAuth && !temUsuarioLocal) {
+      window.location.replace("cadastro.html");
+    }
+  })();
+</script>
     <script>
         (function () {
             const MQTT_WS_URL = "wss://broker.emqx.io:8084/mqtt";
