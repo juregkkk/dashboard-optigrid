@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="pt-BR" data-bs-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Monitoramento Energético - Optigrid</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+      body {
+        transition: background-color 0.25s ease, color 0.25s ease;
+      }
+      .kpi-card {
+        border: 0;
+        border-radius: 14px;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+      .kpi-card:hover {
+        transform: translateY(-2px);
+      }
+      .icon-box {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.35rem;
+      }
+      @keyframes pulseAlert {
+        0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.55); }
+        70% { box-shadow: 0 0 0 14px rgba(220, 53, 69, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+      }
+      .door-alert-active {
+        border: 2px solid #dc3545 !important;
+        animation: pulseAlert 1.5s infinite;
+      }
+      .chart-wrapper {
+        position: relative;
+        height: 290px;
+      }
+      .plug-toggle-btn {
+        min-width: 140px;
+        border-radius: 999px;
+      }
+      .smart-plug-card {
+        border-radius: 14px;
+        border-left: 5px solid #0dcaf0 !important;
+      }
+      .smart-plug-card.plug-off {
+        border-left-color: #6c757d !important;
+      }
+    </style>
+  </head>
+  <body class="bg-body-tertiary">
+    <!-- NAVBAR -->
+    <nav id="mainNavbar" class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm mb-4">
+      <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="index.html">
+          <img
+            src="logo.png"
+            alt="Logo Optigrid"
+            height="40"
+            class="d-inline-block align-text-top me-2"
+          />
+        </a>
+        <button
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#navbarNav"
+          aria-controls="navbarNav"
+          aria-expanded="false"
+          aria-label="Toggle navigation"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav me-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="cadastro.html">Cadastro</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="quem_somos.html">Quem nós somos</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="index.html">Home Sala</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="iluminacao.html">Iluminação</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="climatizaçao.html">Climatização</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="estatitica.html">Analytics Sala</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link active" aria-current="page" href="cozinha.html">Cozinha</a>
+            </li>
+          </ul>
+
+          <div class="d-flex align-items-center gap-3 mt-3 mt-lg-0">
+            <span id="statusBadge" class="badge bg-secondary">Modo Simulação</span>
+
+            <button
+              id="darkModeToggle"
+              class="btn btn-outline-light btn-sm rounded-circle p-2"
+              style="width: 38px; height: 38px"
+              title="Alternar tema"
+            >
+              <i id="themeIcon" class="bi bi-moon-stars-fill"></i>
+            </button>
+
+            <!-- PERFIL DO USUÁRIO LOGADO -->
+            <div class="dropdown">
+              <a
+                href="#"
+                class="d-flex align-items-center text-white text-decoration-none dropdown-toggle"
+                id="userDropdown"
+                data-bs-toggle="dropdown"
+                aria-expanded="false"
+              >
+                <img
+                  id="navUserAvatar"
+                  src=""
+                  alt="Avatar"
+                  width="32"
+                  height="32"
+                  class="rounded-circle me-2 border border-warning object-fit-cover d-none"
+                />
+                <div
+                  id="navUserPlaceholder"
+                  class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center me-2 border border-warning"
+                  style="width: 32px; height: 32px"
+                >
+                  <i class="bi bi-person-fill"></i>
+                </div>
+                <div class="text-start d-none d-sm-block">
+                  <span id="nav-user-name" class="d-block fw-bold small lh-1">Usuário</span>
+                  <span class="text-warning" style="font-size: 0.75rem">Administrador</span>
+                </div>
+              </a>
+              <ul
+                class="dropdown-menu dropdown-menu-end text-small shadow"
+                aria-labelledby="userDropdown"
+              >
+                <li>
+                  <a class="dropdown-item" href="perfil.html">
+                    <i class="bi bi-person-circle me-2"></i> Meu Perfil
+                  </a>
+                </li>
+                <li><hr class="dropdown-divider" /></li>
+                <li>
+                  <a id="logoutBtn" class="dropdown-item text-danger" href="#">
+                    <i class="bi bi-box-arrow-right me-2"></i> Sair da Conta
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container pb-5">
+      <!-- CABEÇALHO DE STATUS -->
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-3 gap-2">
+        <div>
+          <h4 class="fw-bold mb-0">Monitoramento Energético da Cozinha</h4>
+          <span class="small text-muted" id="lastUpdateText">Aguardando primeira leitura...</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <label for="tarifaInput" class="small text-muted mb-0">Tarifa (R$/kWh):</label>
+          <input
+            type="number"
+            step="0.01"
+            id="tarifaInput"
+            class="form-control form-control-sm"
+            style="width: 88px"
+            value="0.85"
+          />
+          <button
+            id="btnRefresh"
+            class="btn btn-outline-warning btn-sm"
+            title="Atualizar agora"
+          >
+            <i class="bi bi-arrow-clockwise"></i>
+            <span class="d-none d-sm-inline ms-1">Atualizar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- BANNER DE ALERTA DE PORTA -->
+      <div
+        id="doorAlertBanner"
+        class="alert alert-danger d-none align-items-center justify-content-between shadow-sm mb-4"
+        role="alert"
+      >
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+          <div>
+            <strong>Alerta de Porta Aberta (MC-38)!</strong>
+            A porta da geladeira/freezer está aberta há mais de 10 segundos.
+          </div>
+        </div>
+        <span class="badge bg-danger">FIELD 4 = 1</span>
+      </div>
+
+      <!-- CARDS DE KPI -->
+      <div class="row g-3 mb-4">
+        <!-- Corrente -->
+        <div class="col-sm-6 col-lg-3">
+          <div class="card kpi-card shadow-sm h-100">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <span class="text-muted small fw-semibold">Corrente (SCT-013)</span>
+                  <h3 class="fw-bold mb-0 mt-1" id="kpiCurrent">0.00 <span class="fs-6 text-muted">A</span></h3>
+                </div>
+                <div class="icon-box bg-primary-subtle text-primary">
+                  <i class="bi bi-activity"></i>
+                </div>
+              </div>
+              <div class="progress mt-3" style="height: 6px">
+                <div
+                  id="currentBar"
+                  class="progress-bar bg-primary"
+                  role="progressbar"
+                  style="width: 0%"
+                ></div>
+              </div>
+              <div class="d-flex justify-content-between small text-muted mt-1">
+                <span>0 A</span>
+                <span>Máx: 30 A</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Potência -->
+        <div class="col-sm-6 col-lg-3">
+          <div class="card kpi-card shadow-sm h-100">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <span class="text-muted small fw-semibold">Potência Ativa</span>
+                  <h3 class="fw-bold mb-0 mt-1" id="kpiPower">0.0 <span class="fs-6 text-muted">W</span></h3>
+                </div>
+                <div class="icon-box bg-warning-subtle text-warning">
+                  <i class="bi bi-lightning-fill"></i>
+                </div>
+              </div>
+              <div class="progress mt-3" style="height: 6px">
+                <div
+                  id="powerBar"
+                  class="progress-bar bg-warning"
+                  role="progressbar"
+                  style="width: 0%"
+                ></div>
+              </div>
+              <div class="d-flex justify-content-between small text-muted mt-1">
+                <span>0 W</span>
+                <span>Máx: 3810 W</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Consumo Acumulado -->
+        <div class="col-sm-6 col-lg-3">
+          <div class="card kpi-card shadow-sm h-100">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <span class="text-muted small fw-semibold">Consumo Acumulado</span>
+                  <h3 class="fw-bold mb-0 mt-1" id="kpiEnergy">0.0000 <span class="fs-6 text-muted">kWh</span></h3>
+                </div>
+                <div class="icon-box bg-success-subtle text-success">
+                  <i class="bi bi-speedometer2"></i>
+                </div>
+              </div>
+              <div class="mt-3 small text-muted">
+                Custo estimado: <strong class="text-success" id="kpiCost">R$ 0,00</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sensor de Porta -->
+        <div class="col-sm-6 col-lg-3">
+          <div id="doorCard" class="card kpi-card shadow-sm h-100">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <span class="text-muted small fw-semibold">Porta Geladeira (MC-38)</span>
+                  <h3 class="fw-bold mb-0 mt-1 text-success" id="kpiDoor">Normal</h3>
+                </div>
+                <div id="doorIconBox" class="icon-box bg-success-subtle text-success">
+                  <i id="doorIcon" class="bi bi-door-closed-fill"></i>
+                </div>
+              </div>
+              <div class="mt-3 small text-muted" id="doorSubtext">
+                Sem alertas ativos (menos de 10 s)
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEÇÃO: TOMADA INTELIGENTE (ESTUFA FRIA) -->
+      <div class="card border-0 shadow-sm mb-4 smart-plug-card" id="smartPlugCard">
+        <div class="card-header bg-transparent py-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <div class="icon-box bg-info-subtle text-info" style="width: 38px; height: 38px; font-size: 1.15rem">
+              <i class="bi bi-plug-fill"></i>
+            </div>
+            <div>
+              <h6 class="fw-bold m-0">Tomada Inteligente — Estufa Fria</h6>
+              <span class="small text-muted">Controle remoto, agendamento e medição dedicada</span>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span id="plugStatusBadge" class="badge bg-info text-dark">Ligada</span>
+            <button id="btnTogglePlug" class="btn btn-info btn-sm fw-semibold plug-toggle-btn text-dark">
+              <i class="bi bi-power me-1"></i> Desligar Estufa
+            </button>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="row g-3 align-items-center">
+            <!-- Métricas da Estufa Fria -->
+            <div class="col-6 col-md-3">
+              <div class="p-3 rounded bg-body-secondary h-100">
+                <div class="small text-muted fw-semibold">Potência Estufa</div>
+                <div class="fs-5 fw-bold mt-1" id="plugPower">320.0 <span class="fs-6 text-muted">W</span></div>
+                <div class="small text-muted" id="plugVoltage">60 Hz</div>
+              </div>
+            </div>
+
+            <div class="col-6 col-md-3">
+              <div class="p-3 rounded bg-body-secondary h-100">
+                <div class="small text-muted fw-semibold">Corrente Estufa</div>
+                <div class="fs-5 fw-bold mt-1" id="plugCurrent">2.52 <span class="fs-6 text-muted">A</span></div>
+                <div class="small text-muted">Limite relé: 16 A</div>
+              </div>
+            </div>
+
+            <div class="col-6 col-md-3">
+              <div class="p-3 rounded bg-body-secondary h-100">
+                <div class="small text-muted fw-semibold">Consumo Hoje</div>
+                <div class="fs-5 fw-bold mt-1" id="plugEnergy">0.0000 <span class="fs-6 text-muted">kWh</span></div>
+                <div class="small text-success fw-semibold" id="plugCost">R$ 0,00</div>
+              </div>
+            </div>
+
+            <!-- Agendamento / Modo de Operação -->
+            <div class="col-6 col-md-3">
+              <div class="p-3 rounded bg-body-secondary h-100">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="small text-muted fw-semibold">Agendamento</span>
+                  <div class="form-check form-switch m-0">
+                    <input class="form-check-input" type="checkbox" id="plugScheduleSwitch" checked />
+                  </div>
+                </div>
+                <div class="d-flex align-items-center gap-1 mt-1">
+                  <input type="time" id="plugStartTime" class="form-control form-control-sm px-1" value="07:00" />
+                  <span class="small text-muted">às</span>
+                  <input type="time" id="plugEndTime" class="form-control form-control-sm px-1" value="18:00" />
+                </div>
+                <div class="small text-muted mt-1" id="plugScheduleInfo">
+                  Desliga automaticamente fora do turno
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GRÁFICOS -->
+      <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent py-3 d-flex justify-content-between align-items-center">
+              <h6 class="fw-bold m-0">
+                <i class="bi bi-graph-up text-warning me-2"></i>
+                Potência (W) e Corrente (A) em Tempo Real
+              </h6>
+              <span class="badge bg-body-secondary text-body">Últimas 20 leituras</span>
+            </div>
+            <div class="card-body">
+              <div class="chart-wrapper">
+                <canvas id="powerCurrentChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-4">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent py-3">
+              <h6 class="fw-bold m-0">
+                <i class="bi bi-bar-chart-line text-success me-2"></i>
+                Evolução do Consumo (kWh)
+              </h6>
+            </div>
+            <div class="card-body">
+              <div class="chart-wrapper">
+                <canvas id="energyChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABELA DE HISTÓRICO -->
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-transparent py-3 d-flex justify-content-between align-items-center">
+          <h6 class="fw-bold m-0">
+            <i class="bi bi-table text-primary me-2"></i>
+            Últimas Leituras Registradas
+          </h6>
+          <span class="small text-muted">Field 1: A | Field 2: W | Field 3: kWh | Field 4: Alerta</span>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th>Horário</th>
+                <th>Corrente (A)</th>
+                <th>Potência (W)</th>
+                <th>Consumo (kWh)</th>
+                <th>Porta (MC-38)</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody">
+              <tr>
+                <td colspan="5" class="text-center text-muted py-3">
+                  Nenhum dado carregado ainda.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      // =====================================================================
+      // CONFIGURAÇÃO THINGSPEAK (preencha o Channel ID para leitura real)
+      // Se ficar vazio (""), o dashboard opera em Modo Simulação local.
+      // =====================================================================
+      const THINGSPEAK_CHANNEL_ID = "";
+      const THINGSPEAK_READ_KEY   = "";
+      const REFRESH_SEC           = 15;
+
+      // TEMA DARK / LIGHT
+      const htmlEl = document.documentElement;
+      const themeIcon = document.getElementById("themeIcon");
+      function setTheme(theme) {
+        htmlEl.setAttribute("data-bs-theme", theme);
+        localStorage.setItem("cozinha_theme", theme);
+        themeIcon.className =
+          theme === "dark" ? "bi bi-sun-fill text-warning" : "bi bi-moon-stars-fill";
+      }
+      setTheme(localStorage.getItem("cozinha_theme") || "light");
+      document.getElementById("darkModeToggle").addEventListener("click", () => {
+        setTheme(htmlEl.getAttribute("data-bs-theme") === "light" ? "dark" : "light");
+      });
+
+      // REFERÊNCIAS DOM - GERAL
+      const tarifaInput = document.getElementById("tarifaInput");
+      const statusBadge = document.getElementById("statusBadge");
+      const lastUpdateText = document.getElementById("lastUpdateText");
+
+      const kpiCurrent = document.getElementById("kpiCurrent");
+      const currentBar = document.getElementById("currentBar");
+      const kpiPower = document.getElementById("kpiPower");
+      const powerBar = document.getElementById("powerBar");
+      const kpiEnergy = document.getElementById("kpiEnergy");
+      const kpiCost = document.getElementById("kpiCost");
+      const kpiDoor = document.getElementById("kpiDoor");
+      const doorCard = document.getElementById("doorCard");
+      const doorIconBox = document.getElementById("doorIconBox");
+      const doorIcon = document.getElementById("doorIcon");
+      const doorSubtext = document.getElementById("doorSubtext");
+      const doorAlertBanner = document.getElementById("doorAlertBanner");
+      const historyTableBody = document.getElementById("historyTableBody");
+
+      // REFERÊNCIAS DOM - TOMADA INTELIGENTE (ESTUFA FRIA)
+      const smartPlugCard = document.getElementById("smartPlugCard");
+      const plugStatusBadge = document.getElementById("plugStatusBadge");
+      const btnTogglePlug = document.getElementById("btnTogglePlug");
+      const plugPowerEl = document.getElementById("plugPower");
+      const plugCurrentEl = document.getElementById("plugCurrent");
+      const plugEnergyEl = document.getElementById("plugEnergy");
+      const plugCostEl = document.getElementById("plugCost");
+      const plugScheduleSwitch = document.getElementById("plugScheduleSwitch");
+      const plugStartTime = document.getElementById("plugStartTime");
+      const plugEndTime = document.getElementById("plugEndTime");
+      const plugScheduleInfo = document.getElementById("plugScheduleInfo");
+
+      // ESTADO
+      let isDemoMode = !THINGSPEAK_CHANNEL_ID;
+      let demoFeeds = [];
+      let demoKwh = 0.012;
+
+      // ESTADO DA TOMADA INTELIGENTE (ESTUFA FRIA)
+      let plugState = {
+        on: localStorage.getItem("estufa_plug_on") !== "false",
+        powerW: 320.0,
+        currentA: 2.52,
+        kwh: parseFloat(localStorage.getItem("estufa_plug_kwh")) || 0.085,
+        scheduleEnabled: localStorage.getItem("estufa_schedule") !== "false",
+        startTime: localStorage.getItem("estufa_start") || "07:00",
+        endTime: localStorage.getItem("estufa_end") || "18:00",
+      };
+
+      tarifaInput.value = localStorage.getItem("cozinha_tarifa") || "0.85";
+      plugScheduleSwitch.checked = plugState.scheduleEnabled;
+      plugStartTime.value = plugState.startTime;
+      plugEndTime.value = plugState.endTime;
+
+      // GRÁFICOS CHART.JS
+      const powerCurrentChart = new Chart(
+        document.getElementById("powerCurrentChart").getContext("2d"),
+        {
+          type: "line",
+          data: {
+            labels: [],
+            datasets: [
+              {
+                label: "Potência (W)",
+                data: [],
+                borderColor: "#ffc107",
+                backgroundColor: "rgba(255, 193, 7, 0.15)",
+                fill: true,
+                tension: 0.35,
+                yAxisID: "yPower",
+              },
+              {
+                label: "Corrente (A)",
+                data: [],
+                borderColor: "#0d6efd",
+                backgroundColor: "rgba(13, 110, 253, 0.08)",
+                fill: false,
+                tension: 0.35,
+                yAxisID: "yCurrent",
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            scales: {
+              yPower: {
+                type: "linear",
+                position: "left",
+                beginAtZero: true,
+                title: { display: true, text: "Watts (W)" },
+              },
+              yCurrent: {
+                type: "linear",
+                position: "right",
+                beginAtZero: true,
+                max: 30,
+                grid: { drawOnChartArea: false },
+                title: { display: true, text: "Ampères (A)" },
+              },
+            },
+          },
+        }
+      );
+
+      const energyChart = new Chart(
+        document.getElementById("energyChart").getContext("2d"),
+        {
+          type: "line",
+          data: {
+            labels: [],
+            datasets: [
+              {
+                label: "Consumo (kWh)",
+                data: [],
+                borderColor: "#198754",
+                backgroundColor: "rgba(25, 135, 84, 0.18)",
+                fill: true,
+                tension: 0.3,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { beginAtZero: true },
+            },
+          },
+        }
+      );
+
+      // ATUALIZA UI DA TOMADA INTELIGENTE (ESTUFA FRIA)
+      function renderSmartPlug() {
+        const tarifa = parseFloat(tarifaInput.value) || 0.85;
+
+        if (plugState.on) {
+          smartPlugCard.classList.remove("plug-off");
+          plugStatusBadge.textContent = "Ligada";
+          plugStatusBadge.className = "badge bg-info text-dark";
+          btnTogglePlug.className = "btn btn-outline-danger btn-sm fw-semibold plug-toggle-btn";
+          btnTogglePlug.innerHTML = '<i class="bi bi-power me-1"></i> Desligar Estufa';
+        } else {
+          smartPlugCard.classList.add("plug-off");
+          plugStatusBadge.textContent = "Desligada";
+          plugStatusBadge.className = "badge bg-secondary";
+          btnTogglePlug.className = "btn btn-info btn-sm fw-semibold plug-toggle-btn text-dark";
+          btnTogglePlug.innerHTML = '<i class="bi bi-power me-1"></i> Ligar Estufa';
+        }
+
+        const pW = plugState.on ? plugState.powerW : 0;
+        const cA = plugState.on ? plugState.currentA : 0;
+
+        plugPowerEl.innerHTML = `${pW.toFixed(1)} <span class="fs-6 text-muted">W</span>`;
+        plugCurrentEl.innerHTML = `${cA.toFixed(2)} <span class="fs-6 text-muted">A</span>`;
+        plugEnergyEl.innerHTML = `${plugState.kwh.toFixed(4)} <span class="fs-6 text-muted">kWh</span>`;
+        plugCostEl.textContent = `R$ ${(plugState.kwh * tarifa).toFixed(2).replace(".", ",")}`;
+
+        plugStartTime.disabled = !plugState.scheduleEnabled;
+        plugEndTime.disabled = !plugState.scheduleEnabled;
+        plugScheduleInfo.textContent = plugState.scheduleEnabled
+          ? `Ativa de ${plugState.startTime} às ${plugState.endTime}`
+          : "Controle 100% manual";
+      }
+
+      function updateSmartPlugMetrics() {
+        if (plugState.on) {
+          plugState.powerW = +(280 + Math.random() * 80).toFixed(1);
+          plugState.currentA = +(plugState.powerW / 127.0).toFixed(2);
+          plugState.kwh += (plugState.powerW / 1000) * (REFRESH_SEC / 3600);
+          localStorage.setItem("estufa_plug_kwh", plugState.kwh.toFixed(6));
+        } else {
+          plugState.powerW = 0;
+          plugState.currentA = 0;
+        }
+        renderSmartPlug();
+      }
+
+      // ATUALIZA INTERFACE PRINCIPAL COM LISTA DE FEEDS
+      function renderDashboard(feeds) {
+        if (!feeds || feeds.length === 0) return;
+
+        const latest = feeds[feeds.length - 1];
+        const corrente = parseFloat(latest.field1) || 0;
+        const potencia = parseFloat(latest.field2) || 0;
+        const kwh = parseFloat(latest.field3) || 0;
+        const alerta = parseInt(latest.field4, 10) === 1;
+        const tarifa = parseFloat(tarifaInput.value) || 0.85;
+
+        kpiCurrent.innerHTML = `${corrente.toFixed(2)} <span class="fs-6 text-muted">A</span>`;
+        currentBar.style.width = `${Math.min(100, (corrente / 30) * 100)}%`;
+
+        kpiPower.innerHTML = `${potencia.toFixed(1)} <span class="fs-6 text-muted">W</span>`;
+        powerBar.style.width = `${Math.min(100, (potencia / 3810) * 100)}%`;
+
+        kpiEnergy.innerHTML = `${kwh.toFixed(4)} <span class="fs-6 text-muted">kWh</span>`;
+        kpiCost.textContent = `R$ ${(kwh * tarifa).toFixed(2).replace(".", ",")}`;
+
+        if (alerta) {
+          kpiDoor.textContent = "ALERTA!";
+          kpiDoor.className = "fw-bold mb-0 mt-1 text-danger";
+          doorCard.classList.add("door-alert-active");
+          doorIconBox.className = "icon-box bg-danger-subtle text-danger";
+          doorIcon.className = "bi bi-door-open-fill";
+          doorSubtext.textContent = "Aberta há mais de 10 s!";
+          doorAlertBanner.classList.remove("d-none");
+          doorAlertBanner.classList.add("d-flex");
+        } else {
+          kpiDoor.textContent = "Normal";
+          kpiDoor.className = "fw-bold mb-0 mt-1 text-success";
+          doorCard.classList.remove("door-alert-active");
+          doorIconBox.className = "icon-box bg-success-subtle text-success";
+          doorIcon.className = "bi bi-door-closed-fill";
+          doorSubtext.textContent = "Sem alertas ativos (menos de 10 s)";
+          doorAlertBanner.classList.add("d-none");
+          doorAlertBanner.classList.remove("d-flex");
+        }
+
+        const labels = feeds.map((f) => {
+          const d = new Date(f.created_at);
+          return isNaN(d) ? "--:--" : d.toLocaleTimeString("pt-BR");
+        });
+
+        powerCurrentChart.data.labels = labels;
+        powerCurrentChart.data.datasets[0].data = feeds.map((f) => parseFloat(f.field2) || 0);
+        powerCurrentChart.data.datasets[1].data = feeds.map((f) => parseFloat(f.field1) || 0);
+        powerCurrentChart.update();
+
+        energyChart.data.labels = labels;
+        energyChart.data.datasets[0].data = feeds.map((f) => parseFloat(f.field3) || 0);
+        energyChart.update();
+
+        const recent = [...feeds].reverse().slice(0, 8);
+        historyTableBody.innerHTML = recent
+          .map((f) => {
+            const dt = new Date(f.created_at);
+            const hora = isNaN(dt) ? "--:--:--" : dt.toLocaleTimeString("pt-BR");
+            const isAlert = parseInt(f.field4, 10) === 1;
+            return `
+              <tr>
+                <td>${hora}</td>
+                <td>${(parseFloat(f.field1) || 0).toFixed(2)} A</td>
+                <td>${(parseFloat(f.field2) || 0).toFixed(1)} W</td>
+                <td>${(parseFloat(f.field3) || 0).toFixed(4)} kWh</td>
+                <td>
+                  <span class="badge ${isAlert ? "bg-danger" : "bg-success"}">
+                    ${isAlert ? "ALERTA (>10s)" : "Normal"}
+                  </span>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+
+        lastUpdateText.textContent = `Última atualização: ${new Date().toLocaleTimeString("pt-BR")}`;
+      }
+
+      // BUSCAR DADOS REAIS DO THINGSPEAK
+      async function fetchThingSpeak() {
+        let url = `https://api.thingspeak.com/channels/${encodeURIComponent(THINGSPEAK_CHANNEL_ID)}/feeds.json?results=20`;
+        if (THINGSPEAK_READ_KEY) {
+          url += `&api_key=${encodeURIComponent(THINGSPEAK_READ_KEY)}`;
+        }
+
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+
+          if (!data.feeds || data.feeds.length === 0) {
+            statusBadge.textContent = "Canal sem dados";
+            statusBadge.className = "badge bg-warning text-dark";
+            return;
+          }
+
+          statusBadge.textContent = "ThingSpeak Online";
+          statusBadge.className = "badge bg-success";
+          renderDashboard(data.feeds);
+        } catch (err) {
+          console.error("Erro ThingSpeak:", err);
+          statusBadge.textContent = "Erro na conexão";
+          statusBadge.className = "badge bg-danger";
+        }
+      }
+
+      // MODO SIMULAÇÃO LOCAL
+      function generateDemoPoint() {
+        const corrente = +(2.5 + Math.random() * 14).toFixed(2);
+        const potencia = +(corrente * 127.0).toFixed(1);
+        demoKwh += (potencia / 1000) * (REFRESH_SEC / 3600);
+        const alerta = Math.random() > 0.85 ? 1 : 0;
+
+        demoFeeds.push({
+          created_at: new Date().toISOString(),
+          field1: corrente,
+          field2: potencia,
+          field3: +demoKwh.toFixed(4),
+          field4: alerta,
+        });
+        if (demoFeeds.length > 20) demoFeeds.shift();
+        renderDashboard(demoFeeds);
+      }
+
+      function updateNow() {
+        updateSmartPlugMetrics();
+        if (isDemoMode) {
+          generateDemoPoint();
+        } else {
+          fetchThingSpeak();
+        }
+      }
+
+      // EVENTOS - TOMADA INTELIGENTE
+      btnTogglePlug.addEventListener("click", () => {
+        plugState.on = !plugState.on;
+        localStorage.setItem("estufa_plug_on", String(plugState.on));
+        updateSmartPlugMetrics();
+      });
+
+      plugScheduleSwitch.addEventListener("change", () => {
+        plugState.scheduleEnabled = plugScheduleSwitch.checked;
+        localStorage.setItem("estufa_schedule", String(plugState.scheduleEnabled));
+        renderSmartPlug();
+      });
+
+      plugStartTime.addEventListener("change", () => {
+        plugState.startTime = plugStartTime.value;
+        localStorage.setItem("estufa_start", plugState.startTime);
+        renderSmartPlug();
+      });
+
+      plugEndTime.addEventListener("change", () => {
+        plugState.endTime = plugEndTime.value;
+        localStorage.setItem("estufa_end", plugState.endTime);
+        renderSmartPlug();
+      });
+
+      // EVENTOS - GERAL
+      document.getElementById("btnRefresh").addEventListener("click", updateNow);
+      tarifaInput.addEventListener("change", () => {
+        localStorage.setItem("cozinha_tarifa", tarifaInput.value);
+        renderSmartPlug();
+        if (isDemoMode && demoFeeds.length) renderDashboard(demoFeeds);
+        else if (!isDemoMode) fetchThingSpeak();
+      });
+
+      // ATUALIZAÇÃO AUTOMÁTICA A CADA 15 SEGUNDOS
+      setInterval(() => {
+        updateNow();
+      }, REFRESH_SEC * 1000);
+
+      // INICIALIZAÇÃO
+      renderSmartPlug();
+      if (!isDemoMode) {
+        updateNow();
+      } else {
+        for (let i = 0; i < 6; i++) generateDemoPoint();
+      }
+    </script>
+
+    <!-- PERFIL E LOGOUT VIA SUPABASE -->
+    <script>
+      document.addEventListener("DOMContentLoaded", async function () {
+        const SUPABASE_URL = "https://gjjftgdgiozzicquipoq.supabase.co";
+        const SUPABASE_ANON_KEY =
+          "sb_publishable_BJNjrSMOxdJdiOJ1gyWt4A_8BkF0eWR";
+        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const navNameEl = document.getElementById("nav-user-name");
+        const navAvatar = document.getElementById("navUserAvatar");
+        const navPlaceholder = document.getElementById("navUserPlaceholder");
+
+        function aplicarAvatarCozinha(url) {
+          if (!navAvatar || !navPlaceholder) return;
+          if (url) {
+            navAvatar.src = url;
+            navAvatar.classList.remove("d-none");
+            navPlaceholder.classList.add("d-none");
+          } else {
+            navAvatar.classList.add("d-none");
+            navPlaceholder.classList.remove("d-none");
+          }
+        }
+
+        let userEmail = (localStorage.getItem("usuarioEmail") || "").trim();
+        let userName = (localStorage.getItem("usuarioNome") || "").trim();
+        let userId = (localStorage.getItem("usuarioId") || "").trim();
+
+        if (userName && navNameEl) navNameEl.textContent = userName;
+        if (userEmail) {
+          const fotoCache = localStorage.getItem(
+            `usuarioFoto_${userEmail.toLowerCase()}`,
+          );
+          if (fotoCache) aplicarAvatarCozinha(fotoCache);
+        }
+
+        try {
+          const { data: sessionData } = await sb.auth.getSession();
+          const authUser = sessionData?.session?.user || null;
+
+          if (authUser) {
+            userId = authUser.id;
+            userEmail = authUser.email || userEmail;
+            localStorage.setItem("usuarioId", userId);
+            if (userEmail) localStorage.setItem("usuarioEmail", userEmail);
+          }
+
+          if (userId || userEmail) {
+            let query = sb
+              .from("perfis")
+              .select("id, nome, email, foto_perfil");
+            query = userId
+              ? query.eq("id", userId)
+              : query.eq("email", userEmail);
+            const { data: perfil } = await query.maybeSingle();
+
+            if (perfil) {
+              const nomeFinal =
+                perfil.nome || userName || perfil.email || "Usuário";
+              const emailFinal = perfil.email || userEmail;
+              if (navNameEl) navNameEl.textContent = nomeFinal;
+              localStorage.setItem("usuarioNome", nomeFinal);
+              if (emailFinal) {
+                localStorage.setItem("usuarioEmail", emailFinal);
+                if (perfil.foto_perfil) {
+                  localStorage.setItem(
+                    `usuarioFoto_${emailFinal.toLowerCase()}`,
+                    perfil.foto_perfil,
+                  );
+                }
+              }
+              aplicarAvatarCozinha(perfil.foto_perfil || "");
+            }
+          }
+        } catch (err) {
+          console.warn("Falha ao carregar perfil no Supabase:", err);
+        }
+
+        const logoutBtn = document.getElementById("logoutBtn");
+        if (logoutBtn) {
+          logoutBtn.addEventListener("click", async function (e) {
+            e.preventDefault();
+            try {
+              await sb.auth.signOut();
+            } catch (_) {}
+            try {
+              sessionStorage.clear();
+            } catch (_) {}
+
+            const emailAtual = (localStorage.getItem("usuarioEmail") || "")
+              .trim()
+              .toLowerCase();
+            const remover = [
+              "usuarioEmail",
+              "usuarioNome",
+              "usuarioId",
+              "usuarioLogado",
+            ];
+            for (let i = 0; i < localStorage.length; i++) {
+              const k = localStorage.key(i);
+              if (!k) continue;
+              if (
+                k.startsWith("usuario") ||
+                k.startsWith("sessao") ||
+                (emailAtual && k.toLowerCase().endsWith(`_${emailAtual}`))
+              ) {
+                remover.push(k);
+              }
+            }
+            [...new Set(remover)].forEach((chave) =>
+              localStorage.removeItem(chave),
+            );
+            window.location.replace("cadastro.html");
+          });
+        }
+      });
+    </script>
+  </body>
+</html>
