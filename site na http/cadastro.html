@@ -49,19 +49,19 @@
             position: absolute;
             top: 50%;
             left: 50%;
-            width: 54%;
-            height: 74%;
+            width: 56%;
+            height: 76%;
             transform: translate(-50%, -50%);
             border: 2.5px dashed rgba(255, 255, 255, 0.75);
             border-radius: 50% / 55%;
-            box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.35);
+            box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.32);
             pointer-events: none;
             transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }
         .face-guide-oval.aligned {
             border-color: #22c55e;
             border-style: solid;
-            box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.25);
+            box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.22);
         }
         .face-guide-oval.warning {
             border-color: #f59e0b;
@@ -213,8 +213,11 @@
         let modoCapturaFacialCadastro = false;
         let dadosCadastroPendentes = null;
         let modelosCarregados = false;
+        let tinyCarregado = false;
         let monitorEnquadramentoId = null;
-        let faceDetectorOptions = null;
+        let monitorOcupado = false;
+        let ssdOptions = null;
+        let tinyOptions = null;
 
         const CDN_URLS = [
             'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model/',
@@ -228,11 +231,18 @@
             });
         }
 
-        function getFaceDetectorOptions() {
-            if (!faceDetectorOptions && window.faceapi) {
-                faceDetectorOptions = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.35 });
+        function getSsdOptions() {
+            if (!ssdOptions && window.faceapi) {
+                ssdOptions = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.25 });
             }
-            return faceDetectorOptions;
+            return ssdOptions;
+        }
+
+        function getTinyOptions() {
+            if (!tinyOptions && window.faceapi) {
+                tinyOptions = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.3 });
+            }
+            return tinyOptions;
         }
 
         function esperarFaceApiLib(timeoutMs = 8000) {
@@ -267,6 +277,18 @@
             ]);
         }
 
+        async function carregarTinyOpcional() {
+            if (tinyCarregado || !window.faceapi?.nets?.tinyFaceDetector) return;
+            for (const url of CDN_URLS) {
+                try {
+                    await faceapi.nets.tinyFaceDetector.loadFromUri(url);
+                    tinyCarregado = true;
+                    getTinyOptions();
+                    return;
+                } catch (_) {}
+            }
+        }
+
         async function garantirModelosIa() {
             if (modelosCarregados) {
                 loadingIa.classList.add('d-none');
@@ -293,7 +315,8 @@
                 try {
                     await carregarPesosComTimeout(url, 12000);
                     modelosCarregados = true;
-                    getFaceDetectorOptions();
+                    getSsdOptions();
+                    carregarTinyOpcional();
                     loadingIa.classList.add('d-none');
                     return true;
                 } catch (error) {
@@ -390,39 +413,77 @@
             const cy = (box.y + box.height / 2) / vh;
             const larguraRelativa = box.width / vw;
 
-            if (larguraRelativa < 0.16) {
+            if (larguraRelativa < 0.12) {
                 return { ok: false, status: 'Aproxime-se um pouco da câmera', badge: 'bg-warning text-dark', guide: 'warning' };
             }
-            if (larguraRelativa > 0.72) {
+            if (larguraRelativa > 0.80) {
                 return { ok: false, status: 'Afaste-se um pouco da câmera', badge: 'bg-warning text-dark', guide: 'warning' };
             }
-            if (cx < 0.30 || cx > 0.70 || cy < 0.22 || cy > 0.78) {
+            if (cx < 0.22 || cx > 0.78 || cy < 0.16 || cy > 0.84) {
                 return { ok: false, status: 'Centralize o rosto na marcação', badge: 'bg-warning text-dark', guide: 'warning' };
             }
 
-            return { ok: true, status: 'Rosto bem enquadrado', badge: 'bg-success', guide: 'aligned' };
+            return { ok: true, status: 'Rosto pronto para leitura', badge: 'bg-success', guide: 'aligned' };
+        }
+
+        async function detectarBoxRapido() {
+            const ssd = getSsdOptions();
+            if (ssd) {
+                const detSsd = await faceapi.detectSingleFace(webcam, ssd);
+                if (detSsd) return detSsd.box;
+            }
+            const tiny = getTinyOptions();
+            if (tinyCarregado && tiny) {
+                const detTiny = await faceapi.detectSingleFace(webcam, tiny);
+                if (detTiny) return detTiny.box;
+            }
+            return null;
+        }
+
+        async function detectarRostoComDescritor() {
+            const ssd = getSsdOptions();
+            if (ssd) {
+                const resSsd = await faceapi
+                    .detectSingleFace(webcam, ssd)
+                    .withFaceLandmarks()
+                    .withFaceDescriptor();
+                if (resSsd) return resSsd;
+            }
+            const tiny = getTinyOptions();
+            if (tinyCarregado && tiny) {
+                const resTiny = await faceapi
+                    .detectSingleFace(webcam, tiny)
+                    .withFaceLandmarks()
+                    .withFaceDescriptor();
+                if (resTiny) return resTiny;
+            }
+            return null;
         }
 
         function iniciarMonitorEnquadramento() {
             pararMonitorEnquadramento();
             monitorEnquadramentoId = setInterval(async () => {
-                if (!mediaStream || webcam.paused || webcam.ended || !webcam.videoWidth || !modelosCarregados) {
+                if (monitorOcupado || !mediaStream || webcam.paused || webcam.ended || !webcam.videoWidth || !modelosCarregados) {
                     return;
                 }
+                monitorOcupado = true;
                 try {
-                    const det = await faceapi.detectSingleFace(webcam, getFaceDetectorOptions());
-                    if (!det) {
+                    const box = await detectarBoxRapido();
+                    if (!box) {
                         enquadramentoStatus.textContent = 'Posicione o rosto na marcação';
                         enquadramentoStatus.className = 'badge bg-secondary';
                         faceGuideOval.className = 'face-guide-oval';
                         return;
                     }
-                    const avaliacao = avaliarEnquadramento(det.box);
+                    const avaliacao = avaliarEnquadramento(box);
                     enquadramentoStatus.textContent = avaliacao.status;
                     enquadramentoStatus.className = `badge ${avaliacao.badge}`;
                     faceGuideOval.className = `face-guide-oval ${avaliacao.guide}`;
-                } catch (_) {}
-            }, 450);
+                } catch (_) {
+                } finally {
+                    monitorOcupado = false;
+                }
+            }, 600);
         }
 
         function pararMonitorEnquadramento() {
@@ -430,6 +491,7 @@
                 clearInterval(monitorEnquadramentoId);
                 monitorEnquadramentoId = null;
             }
+            monitorOcupado = false;
             if (faceGuideOval) faceGuideOval.className = 'face-guide-oval';
             if (enquadramentoStatus) {
                 enquadramentoStatus.textContent = 'Aguardando câmera...';
@@ -445,22 +507,18 @@
                 await iniciarCamera();
             }
 
-            const options = getFaceDetectorOptions();
             const descritores = [];
             for (let i = 0; i < amostras; i++) {
                 let deteccao = null;
-                for (let tentativa = 0; tentativa < 5; tentativa++) {
-                    deteccao = await faceapi
-                        .detectSingleFace(webcam, options)
-                        .withFaceLandmarks()
-                        .withFaceDescriptor();
+                for (let tentativa = 0; tentativa < 3; tentativa++) {
+                    deteccao = await detectarRostoComDescritor();
                     if (deteccao) break;
-                    await new Promise((r) => setTimeout(r, 250));
+                    await new Promise((r) => setTimeout(r, 200));
                 }
                 if (!deteccao) return null;
                 descritores.push(deteccao.descriptor);
                 if (amostras > 1 && i < amostras - 1) {
-                    await new Promise((r) => setTimeout(r, 200));
+                    await new Promise((r) => setTimeout(r, 150));
                 }
             }
 
@@ -492,11 +550,11 @@
 
         btnEscanearEEntrar.addEventListener('click', async () => {
             if (modoCapturaFacialCadastro && dadosCadastroPendentes) {
-                mostrarAlerta('Capturando biometria facial (3 leituras para maior precisão)...', 'info');
-                const faceDescriptorArray = await capturarDescritorComTentativas(3);
+                mostrarAlerta('Capturando biometria facial...', 'info');
+                const faceDescriptorArray = await capturarDescritorComTentativas(2);
 
                 if (!faceDescriptorArray) {
-                    mostrarAlerta('Rosto não detectado. Centralize seu rosto na marcação com boa iluminação.', 'warning');
+                    mostrarAlerta('Não foi possível detectar o rosto na câmera. Mantenha o rosto de frente e tente novamente.', 'warning');
                     return;
                 }
 
@@ -532,13 +590,13 @@
                 const descritorAtualArr = await capturarDescritorComTentativas(1);
 
                 if (!descritorAtualArr) {
-                    mostrarAlerta('Nenhum rosto detectado na câmera. Enquadre seu rosto dentro da marcação.', 'warning');
+                    mostrarAlerta('Nenhum rosto detectado na câmera. Ajuste a posição do rosto e tente novamente.', 'warning');
                     return;
                 }
 
                 const descritorAtual = new Float32Array(descritorAtualArr);
                 let usuarioEncontrado = null;
-                let menorDistancia = 0.60;
+                let menorDistancia = 0.62;
 
                 for (const user of candidatos) {
                     const distancia = faceapi.euclideanDistance(descritorAtual, user.descriptorFloat);
@@ -549,7 +607,7 @@
                 }
 
                 if (!usuarioEncontrado) {
-                    mostrarAlerta('Rosto não reconhecido. Ajuste a iluminação/distância ou entre com e-mail e senha.', 'warning');
+                    mostrarAlerta('Rosto não reconhecido. Tente novamente ou entre com e-mail e senha.', 'warning');
                     return;
                 }
 
